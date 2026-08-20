@@ -250,6 +250,7 @@ code{font-family:var(--font-mono);font-size:11px;background:var(--bg4);padding:1
 }
 @media(max-width:480px){
   .sidebar{display:none;}
+  .sidebar.show{display:flex!important;position:absolute;z-index:99;top:80px;left:0;bottom:0;width:200px;box-shadow:4px 0 12px rgba(0,0,0,0.7);}
 }
 </style>
 </head>
@@ -258,7 +259,7 @@ code{font-family:var(--font-mono);font-size:11px;background:var(--bg4);padding:1
 
   <!-- TOPBAR -->
   <div class="topbar">
-    <div class="logo">cyber<span>_</span>lab<span>.bd</span></div>
+    <button class="btn" style="padding:2px 8px;font-size:12px;margin-right:4px;" onclick="toggleSidebar()">☰</button><div class="logo">cyber<span>_</span>lab<span>.bd</span></div>
     <div class="topic-tabs" id="topicTabs">
       <div class="ttab active" onclick="switchTopic(0,this)">🌐 Web</div>
       <div class="ttab" onclick="switchTopic(1,this)">🔐 Crypto</div>
@@ -1027,6 +1028,12 @@ const CHALLENGES = [
 // ══════════════════════════════════════════════════
 //  STATE
 // ══════════════════════════════════════════════════
+
+function escapeHTML(str) {
+  if (typeof str !== 'string') return str;
+  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+}
+
 let state = {
   topic: 'web', mode: 'learn',
   lesson: 0, step: 0, level: 'foundation',
@@ -1038,6 +1045,37 @@ const TOPIC_KEYS = ['web','crypto','forensics','re','binary','tools'];
 // ══════════════════════════════════════════════════
 //  XP & LEVEL
 // ══════════════════════════════════════════════════
+
+function saveState() {
+  try {
+    const data = {
+      xp: state.xp,
+      doneLessons: Array.from(state.doneLessons),
+      solvedChallenges: Array.from(state.solvedChallenges)
+    };
+    localStorage.setItem('cyberlab_bd_state', JSON.stringify(data));
+  } catch (e) {}
+}
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem('cyberlab_bd_state');
+    if (saved) {
+      const data = JSON.parse(saved);
+      if (typeof data.xp === 'number') {
+        state.xp = data.xp;
+        document.getElementById('xpNum').textContent = state.xp;
+        const pct = Math.min(100, (state.xp % 500) / 5);
+        document.getElementById('xpBar').style.width = pct + '%';
+        const lv = Math.floor(state.xp / 500) + 1;
+        document.getElementById('lvlBadge').textContent = 'LV ' + lv;
+      }
+      if (Array.isArray(data.doneLessons)) state.doneLessons = new Set(data.doneLessons);
+      if (Array.isArray(data.solvedChallenges)) state.solvedChallenges = new Set(data.solvedChallenges);
+    }
+  } catch (e) {}
+}
+
 function addXP(n) {
   state.xp += n;
   document.getElementById('xpNum').textContent = state.xp;
@@ -1045,6 +1083,7 @@ function addXP(n) {
   document.getElementById('xpBar').style.width = pct + '%';
   const lv = Math.floor(state.xp / 500) + 1;
   document.getElementById('lvlBadge').textContent = 'LV ' + lv;
+  saveState();
 }
 
 // ══════════════════════════════════════════════════
@@ -1061,6 +1100,12 @@ function switchTopic(i, el) {
 // ══════════════════════════════════════════════════
 //  MODE
 // ══════════════════════════════════════════════════
+
+function toggleSidebar() {
+  const sb = document.getElementById('sidebar');
+  if (sb) sb.classList.toggle('show');
+}
+
 function setMode(m) {
   state.mode = m; state.curChallenge = null;
   ['learn','challenge','terminal','progress'].forEach(x => {
@@ -1104,10 +1149,11 @@ function buildSidebar() {
     });
   } else {
     sb.innerHTML = '<div class="sb-hd">MENU</div>';
-    [['📚','Learn Mode'],['🏆','Challenges'],['💻','Terminal'],['📊','Progress']].forEach(([ic, nm]) => {
+    [['📚','Learn Mode','learn'],['🏆','Challenges','challenge'],['💻','Terminal','terminal'],['📊','Progress','progress']].forEach(([ic, nm, m]) => {
       const d = document.createElement('div');
-      d.className = 'sb-item';
+      d.className = 'sb-item' + (state.mode === m ? ' active' : '');
       d.innerHTML = `${ic} ${nm}`;
+      d.onclick = () => setMode(m);
       sb.appendChild(d);
     });
   }
@@ -1139,7 +1185,7 @@ function buildLearnPanel() {
   const levels = [...new Set(lessons.map(x => x.level))];
   let pillsHTML = '<div class="level-pills">';
   levels.forEach(lv => {
-    pillsHTML += `<div class="lp ${lv} ${lv === l.level ? 'active' : ''}">${lv === 'foundation' ? '🟢 Foundation' : lv === 'intermediate' ? '🟡 Intermediate' : '🔴 Advanced'}</div>`;
+    pillsHTML += `<div class="lp ${lv} ${lv === l.level ? 'active' : ''}" onclick="selectLevel('${lv}')">${lv === 'foundation' ? '🟢 Foundation' : lv === 'intermediate' ? '🟡 Intermediate' : '🔴 Advanced'}</div>`;
   });
   pillsHTML += '</div>';
 
@@ -1173,7 +1219,19 @@ function buildLearnPanel() {
     body += `<div class="step-nav"><button class="btn" onclick="prevStep()">← আগে</button><span class="btn-info">Quiz — ${totalSteps}/${totalSteps}</span></div>`;
   }
 
-  p.innerHTML = `<div class="lesson-hd"><h2>${l.title} <span style="font-size:13px;font-weight:400;color:var(--muted);font-family:var(--font-mono)">${l.level}</span></h2><p>${l.sub}</p></div>${pillsHTML}${progHTML}${body}`;
+  p.innerHTML = `<div class="lesson-hd"><h2>${l.title} <span style="font-size:13px;font-weight:400;color:var(--muted);font-family:var(--font-mono)">${l.level}</span></h2></div>${pillsHTML}${progHTML}${body}`;
+}
+
+
+function selectLevel(lv) {
+  const lessons = DATA[state.topic]?.lessons || [];
+  const idx = lessons.findIndex(x => x.level === lv);
+  if (idx !== -1) {
+    state.lesson = idx;
+    state.step = 0;
+    buildSidebar();
+    buildPanel();
+  }
 }
 
 function goStep(i) { state.step = i; buildPanel(); }
@@ -1184,18 +1242,19 @@ function nextStep() {
 }
 
 function checkAns(el, i, ans) {
-  document.querySelectorAll('.qopt').forEach(o => o.style.pointerEvents = 'none');
   const correct = i === ans;
-  el.classList.add(correct ? 'correct' : 'wrong');
-  if (!correct) document.querySelectorAll('.qopt')[ans].classList.add('correct');
+  const opts = document.querySelectorAll('.qopt');
   const res = document.getElementById('qres');
   res.style.display = 'block';
   if (correct) {
+    opts.forEach(o => o.style.pointerEvents = 'none');
+    el.classList.add('correct');
     res.style.color = 'var(--green)';
     res.textContent = '✅ সঠিক! চমৎকার — +25 XP 🎉';
     addXP(25);
     const lid = DATA[state.topic].lessons[state.lesson].id;
     state.doneLessons.add(lid);
+    saveState();
     setTimeout(() => {
       const lessons = DATA[state.topic].lessons;
       if (state.lesson < lessons.length - 1) { state.lesson++; state.step = 0; }
@@ -1203,9 +1262,20 @@ function checkAns(el, i, ans) {
       buildSidebar(); buildPanel();
     }, 1600);
   } else {
+    el.classList.add('wrong');
     res.style.color = 'var(--red)';
-    res.textContent = '❌ ভুল! আবার step গুলো পড়ো।';
+    res.innerHTML = '❌ ভুল উত্তর! আবার চেষ্টা করো। <button class="btn" style="margin-left:8px;padding:2px 8px;font-size:11px;" onclick="resetQuiz()">Retry 🔄</button>';
   }
+}
+
+function resetQuiz() {
+  const opts = document.querySelectorAll('.qopt');
+  opts.forEach(o => {
+    o.classList.remove('wrong', 'correct');
+    o.style.pointerEvents = 'auto';
+  });
+  const res = document.getElementById('qres');
+  if (res) res.style.display = 'none';
 }
 
 // ══════════════════════════════════════════════════
@@ -1239,14 +1309,14 @@ function openChallenge(id) {
 function buildChallengeDetail(p) {
   const c = state.curChallenge;
   const solved = state.solvedChallenges.has(c.id);
-  let stepsHTML = c.solution.map((s, i) => `<div class="step-row"><div class="step-n">${i + 1}</div><div class="step-txt">${s}</div></div>`).join('');
+  let stepsHTML = c.solution.map((s, i) => `<div class="step-row"><div class="step-n">${i + 1}</div><div class="step-txt">${escapeHTML(s)}</div></div>`).join('');
   p.innerHTML = `
     <div class="ch-back" onclick="state.curChallenge=null;buildPanel()">← Challenge List</div>
     <div class="lesson-hd">
-      <h2>${c.name} <span style="font-size:13px;color:var(--yellow);font-family:var(--font-mono)">+${c.pts} XP</span></h2>
-      <p>${c.desc}</p>
+      <h2>${escapeHTML(c.name)} <span style="font-size:13px;color:var(--yellow);font-family:var(--font-mono)">+${c.pts} XP</span></h2>
+      <p>${escapeHTML(c.desc)}</p>
     </div>
-    <div class="card c"><h3>// Scenario</h3><pre style="font-size:12px;line-height:1.7;white-space:pre-wrap;color:var(--text2);font-family:var(--font-mono)">${c.scenario}</pre></div>
+    <div class="card c"><h3>// Scenario</h3><pre style="font-size:12px;line-height:1.7;white-space:pre-wrap;color:var(--text2);font-family:var(--font-mono)">${escapeHTML(c.scenario)}</pre></div>
     <div class="card y"><h3>// Step-by-Step Solution</h3><div class="steps">${stepsHTML}</div></div>
     <div class="card g" id="hintArea">
       <h3>// Hints (${c.hints.length} available)</h3>
@@ -1291,11 +1361,13 @@ function submitFlag(cid) {
   const inp = document.getElementById('flagInp').value.trim();
   const res = document.getElementById('flagRes');
   res.style.display = 'block';
-  const normalize = s => s.toLowerCase().replace(/\s/g, '');
+  const normalize = s => s.toLowerCase().replace(/[\s_{}]/g, '');
   if (normalize(inp) === normalize(c.flag)) {
     res.className = 'flag-res ok';
     res.textContent = `🎉 সঠিক! +${c.pts} XP অর্জন!`;
-    addXP(c.pts); state.solvedChallenges.add(cid);
+    addXP(c.pts);
+    state.solvedChallenges.add(cid);
+    saveState();
     setTimeout(() => { state.curChallenge = null; buildPanel(); }, 1800);
   } else {
     res.className = 'flag-res fail';
@@ -1336,6 +1408,11 @@ const TERM_RESPONSES = {
 };
 
 function buildTerminalPanel() {
+  const quickCmds = ['help','strings secret.jpg','file secret.jpg','xxd secret.jpg',"sqltest ' OR 1=1--",'base64 -d SGVsbG8=','rot13 Uryyb','hash md5 password','crack 5f4dcc3b5aa765d61d8327deb882cf99'];
+  const cmdsHTML = quickCmds.map(c =>
+    `<button class="btn" style="font-family:var(--font-mono);font-size:11px" data-cmd="${escapeHTML(c)}" onclick="runTermCmd(this.getAttribute('data-cmd'))">${escapeHTML(c)}</button>`
+  ).join('');
+
   document.getElementById('panel').innerHTML = `
     <div class="lesson-hd"><h2>💻 Interactive Terminal Simulator</h2><p>Real commands practice করো — type করো এবং Enter দাও</p></div>
     <div class="terminal">
@@ -1355,9 +1432,7 @@ function buildTerminalPanel() {
     <div style="margin-top:10px;">
       <div class="lesson-hd"><h2 style="font-size:14px;">🚀 Quick Commands — Click করো</h2></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
-        ${['help','strings secret.jpg','file secret.jpg','xxd secret.jpg',"sqltest ' OR 1=1--",'base64 -d SGVsbG8=','rot13 Uryyb','hash md5 password','crack 5f4dcc3b5aa765d61d8327deb882cf99'].map(c =>
-          `<button class="btn" style="font-family:var(--font-mono);font-size:11px" onclick="runTermCmd('${c}')">${c}</button>`
-        ).join('')}
+        ${cmdsHTML}
       </div>
     </div>`;
 }
@@ -1385,36 +1460,124 @@ function handleTerm(e) {
   }
 }
 
-function execTermCmd(cmd) {
-  appendTermLine(`<div class="term-line cmd">cyberlab@bd:~$ ${cmd}</div>`);
-  if (cmd === 'clear') { document.getElementById('termBody').innerHTML = ''; return; }
-  const lower = cmd.toLowerCase();
-  let out = '';
-  if (TERM_RESPONSES[cmd]) { out = TERM_RESPONSES[cmd]; }
-  else if (lower.startsWith('base64 -d ')) {
-    const s = cmd.slice(10).trim().replace(/['"]/g,'');
-    try { out = `<span class="term-line out">Decoded: <span style="color:var(--green)">${atob(s)}</span></span>`; }
-    catch { out = `<span class="term-line err">Error: Invalid Base64</span>`; }
-  } else if (lower.startsWith('rot13 ')) {
-    const s = cmd.slice(6).trim();
-    const r = s.replace(/[a-zA-Z]/g, c => String.fromCharCode(c.charCodeAt(0) + (c.toLowerCase() < 'n' ? 13 : -13)));
-    out = `<span class="term-line out">ROT13: <span style="color:var(--green)">${r}</span></span>`;
-  } else if (lower.startsWith('hash md5 ')) {
-    out = `<span class="term-line out">MD5 simulation (use Python for real hashing)</span><span class="term-line info">import hashlib; hashlib.md5(b"${cmd.slice(9).trim()}").hexdigest()</span>`;
-  } else if (lower.startsWith('crack ')) {
-    const h = cmd.slice(6).trim();
-    const known = {'5f4dcc3b5aa765d61d8327deb882cf99':'password','21232f297a57a5a743894a0e4a801fc3':'admin','e10adc3949ba59abbe56e057f20f883e':'123456'};
-    if (known[h]) out = `<span class="term-line flag">✅ Cracked! Hash = "<span style="color:var(--green)">${known[h]}</span>"</span>`;
-    else out = `<span class="term-line out">Not found in database. Try crackstation.net</span>`;
-  } else if (lower === 'whoami') {
-    out = `<span class="term-line out">cyberlab</span>`;
-  } else if (lower === 'ls') {
-    out = `<span class="term-line out">secret.jpg &nbsp; crackme &nbsp; capture.pcap &nbsp; flag.enc &nbsp; README.txt</span>`;
-  } else if (lower === 'cat readme.txt') {
-    out = `<span class="term-line out">Welcome to CyberLab! Files for practice are here.</span><span class="term-line info">Hint: Try 'strings' and 'file' commands on the files.</span>`;
-  } else {
-    out = `<span class="term-line err">Command not found: ${cmd}. Try 'help'</span>`;
+
+const VIRTUAL_FILES = {
+  'secret.jpg': {
+    type: 'PNG image data, 800 x 600, 8-bit/color RGB',
+    strings: ['JFIF', 'Exif', 'Created with GIMP', 'FLAG{steg0_m4st3r_2024}', 'IHDR'],
+    xxd: '00000000: 50 4b 03 04 14 00 00 00  08 00 a4 7e 51 58 00 00  |PK.........~QX..|\n00000010: 00 00 00 00 00 00 00 00  00 00 09 00 1c 00 66 6c  |..............fl|',
+    content: '[Binary Image Data - Try "strings secret.jpg" or "file secret.jpg"]'
+  },
+  'crackme': {
+    type: 'ELF 64-bit LSB executable, x86-64',
+    strings: ['/lib64/ld-linux-x86-64.so.2', 'Enter password: ', 's3cr3t_p4ss', 'FLAG{reverse_eng_master}', 'Access Granted!', 'Access Denied!'],
+    xxd: '00000000: 7f 45 4c 46 02 01 01 00  00 00 00 00 00 00 00 00  |.ELF............|',
+    content: '[Binary Executable - Try "strings crackme" or "file crackme"]'
+  },
+  'capture.pcap': {
+    type: 'tcpdump capture file (little-endian) - version 2.4',
+    strings: ['GET /index.html HTTP/1.1', 'Host: example.com', 'POST /login HTTP/1.1', 'user=admin&pass=FLAG{pcap_analysis_pro}'],
+    xxd: '00000000: d4 c3 b2 a1 02 00 04 00  00 00 00 00 00 00 00 00  |................|',
+    content: '[Network Packet Capture File - Try "strings capture.pcap"]'
+  },
+  'flag.enc': {
+    type: 'ASCII text',
+    strings: ['SGVsbG8gQ1RGIUZsYWc='],
+    xxd: '00000000: 53 47 56 73 62 47 38 67  51 31 52 47 49 55 46 73  |SGVsbG8gQ1RGIUZs|',
+    content: 'SGVsbG8gQ1RGIUZsYWc='
+  },
+  'readme.txt': {
+    type: 'ASCII text',
+    strings: ['Welcome to CyberLab!', 'Practice your Linux & CTF skills here.'],
+    xxd: '00000000: 57 65 6c 63 6f 6d 65 20  74 6f 20 43 79 62 65 72  |Welcome to Cyber|',
+    content: 'Welcome to CyberLab! Practice files available:\n - secret.jpg\n - crackme\n - capture.pcap\n - flag.enc\n - readme.txt\n\nTry commands: file, strings, cat, xxd, base64 -d, rot13, hash, crack, sqltest, clear, whoami, pwd, help'
   }
+};
+
+function execTermCmd(cmd) {
+  appendTermLine(`<div class="term-line cmd">cyberlab@bd:~$ ${escapeHTML(cmd)}</div>`);
+  if (cmd === 'clear') { document.getElementById('termBody').innerHTML = ''; return; }
+  const lower = cmd.trim().toLowerCase();
+  const parts = cmd.trim().split(/\s+/);
+  const mainCmd = parts[0] ? parts[0].toLowerCase() : '';
+  let out = '';
+
+  if (TERM_RESPONSES[cmd]) {
+    out = TERM_RESPONSES[cmd];
+  } else if (mainCmd === 'ls' || mainCmd === 'dir') {
+    out = `<span class="term-line out">${Object.keys(VIRTUAL_FILES).join(' &nbsp; ')}</span>`;
+  } else if (mainCmd === 'pwd') {
+    out = `<span class="term-line out">/home/cyberlab</span>`;
+  } else if (mainCmd === 'whoami') {
+    out = `<span class="term-line out">cyberlab</span>`;
+  } else if (mainCmd === 'cat') {
+    const filename = parts[1] ? parts[1].toLowerCase() : '';
+    if (VIRTUAL_FILES[filename]) {
+      out = `<span class="term-line out">${escapeHTML(VIRTUAL_FILES[filename].content)}</span>`;
+    } else {
+      out = `<span class="term-line err">cat: ${escapeHTML(parts[1] || '')}: No such file or directory</span>`;
+    }
+  } else if (mainCmd === 'file') {
+    const filename = parts[1] ? parts[1].toLowerCase() : '';
+    if (VIRTUAL_FILES[filename]) {
+      out = `<span class="term-line out">${filename}: ${escapeHTML(VIRTUAL_FILES[filename].type)}</span>`;
+    } else {
+      out = `<span class="term-line err">file: ${escapeHTML(parts[1] || '')}: Cannot open file</span>`;
+    }
+  } else if (mainCmd === 'strings') {
+    const filename = parts[1] ? parts[1].toLowerCase() : '';
+    if (VIRTUAL_FILES[filename]) {
+      out = VIRTUAL_FILES[filename].strings.map(s => {
+        if (s.includes('FLAG{')) return `<span class="term-line flag">${escapeHTML(s)}</span>`;
+        return `<span class="term-line out">${escapeHTML(s)}</span>`;
+      }).join('\n');
+    } else {
+      out = `<span class="term-line err">strings: ${escapeHTML(parts[1] || '')}: No such file</span>`;
+    }
+  } else if (mainCmd === 'xxd') {
+    const filename = parts[1] ? parts[1].toLowerCase() : '';
+    if (VIRTUAL_FILES[filename]) {
+      out = `<span class="term-line out">${escapeHTML(VIRTUAL_FILES[filename].xxd)}</span>`;
+    } else {
+      out = `<span class="term-line err">xxd: ${escapeHTML(parts[1] || '')}: No such file</span>`;
+    }
+  } else if (lower.startsWith('base64 -d ') || lower.startsWith('base64 --decode ')) {
+    const str = cmd.replace(/^base64\s+(-d|--decode)\s+/, '').trim().replace(/['"]/g, '');
+    try {
+      out = `<span class="term-line out">Decoded: <span style="color:var(--green)">${escapeHTML(atob(str))}</span></span>`;
+    } catch {
+      out = `<span class="term-line err">Error: Invalid Base64 string</span>`;
+    }
+  } else if (mainCmd === 'base64') {
+    const str = parts.slice(1).join(' ').replace(/['"]/g, '');
+    try {
+      out = `<span class="term-line out">Encoded: <span style="color:var(--green)">${btoa(str)}</span></span>`;
+    } catch {
+      out = `<span class="term-line err">Error encoding Base64</span>`;
+    }
+  } else if (mainCmd === 'rot13') {
+    const str = parts.slice(1).join(' ');
+    const decoded = str.replace(/[a-zA-Z]/g, c => String.fromCharCode(c.charCodeAt(0) + (c.toLowerCase() < 'n' ? 13 : -13)));
+    out = `<span class="term-line out">ROT13: <span style="color:var(--green)">${escapeHTML(decoded)}</span></span>`;
+  } else if (mainCmd === 'crack') {
+    const hash = parts[1] ? parts[1].trim() : '';
+    const known = {'5f4dcc3b5aa765d61d8327deb882cf99':'password','21232f297a57a5a743894a0e4a801fc3':'admin','e10adc3949ba59abbe56e057f20f883e':'123456'};
+    if (known[hash]) {
+      out = `<span class="term-line flag">✅ Cracked! Hash = "<span style="color:var(--green)">${known[hash]}</span>"</span>`;
+    } else {
+      out = `<span class="term-line out">Not found in local wordlist. Try crackstation.net</span>`;
+    }
+  } else if (mainCmd === 'sqltest') {
+    const payload = parts.slice(1).join(' ');
+    if (payload.includes("' OR") || payload.includes("' or") || payload.includes("--")) {
+      out = `<span class="term-line flag">⚡ SQL INJECTION SUCCESS! Bypass accomplished:</span>\n<span class="term-line flag">FLAG{sql_1nj3ct10n_w0rks}</span>`;
+    } else {
+      out = `<span class="term-line out">Query: SELECT * FROM users WHERE user='${escapeHTML(payload)}'</span>\n<span class="term-line out">Result: User not found.</span>`;
+    }
+  } else {
+    out = `<span class="term-line err">Command not found: ${escapeHTML(cmd)}. Type 'help' for commands list.</span>`;
+  }
+
   if (out) appendTermLine(out);
 }
 
@@ -1487,13 +1650,37 @@ function buildProgressPanel() {
 // ══════════════════════════════════════════════════
 //  AI CHAT
 // ══════════════════════════════════════════════════
+
+function getOfflineAIAnswer(q) {
+  const query = q.toLowerCase();
+  if (query.includes('sql') || query.includes('injection')) {
+    return "🔐 <b>SQL Injection (SQLi):</b><br>ওয়েবসাইট যখন ব্যবহারকারীর ইনপুট সরাসরি ডেটাবেস কুয়েরিতে বসায়, তখন হ্যাকাররা অতিরিক্ত SQL কমান্ড ঢুকিয়ে ডেটাবেসের অ্যাক্সেস পায়।<br><br>📌 <b>উদাহরণ Payload:</b> <code>' OR 1=1--</code> বা <code>admin'--</code>";
+  }
+  if (query.includes('xss') || query.includes('script')) {
+    return '🌐 <b>Cross-Site Scripting (XSS):</b><br>ওয়েবপেজে অনাকাঙ্ক্ষিত JavaScript চালিয়ে ব্যবহারকারীর কুকি বা সেশন চুরি করার প্রক্রিয়া।<br><br>📌 <b>উদাহরণ Payload:</b> <code>&lt;script&gt;alert(1)&lt;/script&gt;</code> বা <code>&lt;img src=x onerror=alert(1)&gt;</code>';
+  }
+  if (query.includes('crypto') || query.includes('base64') || query.includes('hash') || query.includes('rsa') || query.includes('rot')) {
+    return '🔐 <b>Cryptography Basics:</b><br>• <b>Encoding:</b> ডাটা ফরম্যাট পরিবর্তন (যেমন Base64: <code>SGVsbG8=</code>)<br>• <b>Hashing:</b> একমুখী রূপান্তর (যেমন MD5: <code>5f4dcc3b...</code>)<br>• <b>Encryption:</b> কি (Key) দিয়ে এনক্রিপ্ট/ডিক্রিপ্ট (যেমন RSA, AES)';
+  }
+  if (query.includes('forensic') || query.includes('stego') || query.includes('pcap') || query.includes('exif')) {
+    return '🔍 <b>Digital Forensics & Steganography:</b><br>• <b>Steganography:</b> ছবির ভেতর গোপন তথ্য লুকানো (টুল: <code>steghide</code>, <code>zsteg</code>)<br>• <b>ExifTool:</b> ছবির মেটাডাটা পরীক্ষা<br>• <b>Wireshark:</b> Network packet capture (.pcap) বিশ্লেষণ';
+  }
+  if (query.includes('reverse') || query.includes('ghidra') || query.includes('gdb') || query.includes('string')) {
+    return '⚙️ <b>Reverse Engineering (RE):</b><br>কম্পাইল করা বাইনারি ফাইল এনালাইসিস করে সোর্স কোডের লজিক বোঝা।<br>📌 <b>টুলস:</b> <code>strings</code> (টেক্সট খোঁজা), <code>ltrace</code> (লাইব্রেরি কল), <code>Ghidra</code> (Decompiler)';
+  }
+  if (query.includes('binary') || query.includes('overflow') || query.includes('buffer') || query.includes('rop') || query.includes('pwn')) {
+    return '💻 <b>Binary Exploitation (Pwn):</b><br>মেমোরির বাফার ওভারফ্লো ঘটিয়ে প্রোগ্রামের কন্ট্রোল ফ্লো নিজের দিকে ঘুরিয়ে দেওয়া।<br>📌 <b>টুল:</b> Python এর <code>pwntools</code> লাইব্রেরি';
+  }
+  return '🤖 <b>CyberLab AI Tutor:</b><br>আমি সাইবার সিকিউরিটি শিক্ষার জন্য সাহায্য করছি! তোমার প্রশ্নটি পেয়েছি। তুমি Web, Crypto, Forensics, RE, বা Binary Exploitation নিয়ে যেকোনো নির্দিষ্ট প্রশ্ন করতে পারো!';
+}
+
 async function sendChat() {
   const inp = document.getElementById('chatInp');
   const btn = document.getElementById('askBtn');
   const msg = inp.value.trim();
   if (!msg || btn.disabled) return;
   const msgs = document.getElementById('chatMsgs');
-  msgs.innerHTML += `<div class="cmsg user">${msg}</div>`;
+  msgs.innerHTML += `<div class="cmsg user">${escapeHTML(msg)}</div>`;
   inp.value = ''; btn.disabled = true;
   const load = document.createElement('div');
   load.className = 'cmsg loading'; load.textContent = 'ভাবছি...';
@@ -1515,10 +1702,15 @@ async function sendChat() {
       })
     });
     const d = await r.json();
-    const reply = d.content?.map(b => b.text || '').join('') || 'উত্তর পেতে সমস্যা।';
-    load.className = 'cmsg ai'; load.textContent = reply;
+    if (d.content && d.content.length > 0) {
+      const reply = d.content.map(b => b.text || '').join('');
+      load.className = 'cmsg ai'; load.innerHTML = escapeHTML(reply).replace(/\n/g, '<br>');
+    } else {
+      throw new Error('Empty response');
+    }
   } catch (e) {
-    load.className = 'cmsg ai'; load.textContent = 'সংযোগ সমস্যা। পাঠ থেকে পড়ো!';
+    load.className = 'cmsg ai';
+    load.innerHTML = getOfflineAIAnswer(msg);
   }
   btn.disabled = false; msgs.scrollTop = msgs.scrollHeight;
 }
@@ -1526,6 +1718,7 @@ async function sendChat() {
 // ══════════════════════════════════════════════════
 //  INIT
 // ══════════════════════════════════════════════════
+loadState();
 buildSidebar();
 buildPanel();
 </script>
